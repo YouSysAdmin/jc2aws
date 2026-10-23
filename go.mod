@@ -1,6 +1,8 @@
 module github.com/yousysadmin/jc2aws
 
-go 1.27.0
+go 1.27
+
+toolchain go1.27.3
 
 require (
 	github.com/PuerkitoBio/goquery v1.12.0
