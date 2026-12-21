@@ -1,13 +1,14 @@
 package main
 
 import (
+	tea "charm.land/bubbletea/v2"
 	"cmp"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 )
 
 // doneErrorMaxRows caps a provider error on the done screen. STS errors are
@@ -19,7 +20,14 @@ const doneErrorMaxRows = 6
 // View
 // ---------------------------------------------------------------------------
 
-func (m tuiModel) View() string {
+func (m tuiModel) View() tea.View {
+	v := tea.NewView(m.render())
+	v.AltScreen = true
+
+	return v
+}
+
+func (m tuiModel) render() string {
 	if m.quitting || m.done {
 		return ""
 	}

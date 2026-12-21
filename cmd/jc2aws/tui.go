@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/charmbracelet/bubbles/spinner"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
 	"github.com/spf13/viper"
 
 	"github.com/yousysadmin/jc2aws/internal/cloud"
@@ -182,7 +182,7 @@ func (m *tuiModel) retitleForProvider() {
 
 func (m tuiModel) Init() tea.Cmd {
 	cmds := []tea.Cmd{
-		tea.WindowSize(),
+		tea.RequestWindowSize,
 		m.initCmd(),
 	}
 	if !viper.GetBool(keyNoUpdateCheck) {

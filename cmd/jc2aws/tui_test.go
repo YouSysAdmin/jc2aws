@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/spf13/viper"
 
 	"github.com/yousysadmin/jc2aws/internal/cloud"
@@ -1178,7 +1178,7 @@ func TestESC_RestartFromSelect(t *testing.T) {
 	m.width = 200
 	m.height = 50
 
-	result, _ := m.Update(tea.KeyMsg{Type: tea.KeyEscape})
+	result, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	rm := result.(tuiModel)
 
 	if rm.current != stepAccount {
@@ -1207,7 +1207,7 @@ func TestESC_RestartFromInput(t *testing.T) {
 		compType: "input",
 	}
 
-	result, _ := m.Update(tea.KeyMsg{Type: tea.KeyEscape})
+	result, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	rm := result.(tuiModel)
 
 	// After ESC, should be at stepAccount of a fresh model
@@ -1232,7 +1232,7 @@ func TestESC_RestartFromChoice(t *testing.T) {
 		compType: "choice",
 	}
 
-	result, _ := m.Update(tea.KeyMsg{Type: tea.KeyEscape})
+	result, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	rm := result.(tuiModel)
 
 	if rm.current != stepAccount {
@@ -1252,7 +1252,7 @@ func TestESC_RestartFromAwaitKey(t *testing.T) {
 		compType: "await-key",
 	}
 
-	result, _ := m.Update(tea.KeyMsg{Type: tea.KeyEscape})
+	result, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	rm := result.(tuiModel)
 
 	if rm.current != stepAccount {
@@ -1272,7 +1272,7 @@ func TestESC_BlockedDuringSpinner(t *testing.T) {
 		compType: "spinner",
 	}
 
-	result, _ := m.Update(tea.KeyMsg{Type: tea.KeyEscape})
+	result, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	rm := result.(tuiModel)
 
 	if rm.current != stepFetching {
@@ -1294,7 +1294,7 @@ func TestCtrlC_SetsQuitting(t *testing.T) {
 	cfg := newTestConfig(testAccounts())
 	m := newTuiModel(cfg)
 
-	result, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
+	result, cmd := m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	rm := result.(tuiModel)
 
 	if !rm.quitting {
@@ -1957,7 +1957,7 @@ func TestAwaitKey_AnyKeypressExits(t *testing.T) {
 	}
 
 	// Send a regular keypress (not ESC, which restarts)
-	result, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	result, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	rm := result.(tuiModel)
 
 	if !rm.done {

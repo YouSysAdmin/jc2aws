@@ -3,8 +3,8 @@ package main
 import (
 	"strings"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
 )
 
 // ---------------------------------------------------------------------------
@@ -24,7 +24,7 @@ func newInputModel(label string, masked bool, validator func(string) error) inpu
 	ti.Placeholder = label
 	ti.Focus()
 	ti.CharLimit = 256
-	ti.Width = 50
+	ti.SetWidth(50)
 
 	if masked {
 		ti.EchoMode = textinput.EchoPassword
@@ -44,7 +44,7 @@ func (m inputModel) Init() tea.Cmd {
 
 func (m inputModel) Update(msg tea.Msg) (inputModel, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "enter":
 			val := m.input.Value()
