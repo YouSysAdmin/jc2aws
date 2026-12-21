@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // newTestSelect builds a sized model with n uniformly named items.
@@ -24,27 +24,27 @@ func key(m selectModel, name string) selectModel {
 	var k tea.KeyMsg
 	switch name {
 	case "up":
-		k = tea.KeyMsg{Type: tea.KeyUp}
+		k = tea.KeyPressMsg{Code: tea.KeyUp}
 	case "down":
-		k = tea.KeyMsg{Type: tea.KeyDown}
+		k = tea.KeyPressMsg{Code: tea.KeyDown}
 	case "left":
-		k = tea.KeyMsg{Type: tea.KeyLeft}
+		k = tea.KeyPressMsg{Code: tea.KeyLeft}
 	case "right":
-		k = tea.KeyMsg{Type: tea.KeyRight}
+		k = tea.KeyPressMsg{Code: tea.KeyRight}
 	case "home":
-		k = tea.KeyMsg{Type: tea.KeyHome}
+		k = tea.KeyPressMsg{Code: tea.KeyHome}
 	case "end":
-		k = tea.KeyMsg{Type: tea.KeyEnd}
+		k = tea.KeyPressMsg{Code: tea.KeyEnd}
 	case "pgup":
-		k = tea.KeyMsg{Type: tea.KeyPgUp}
+		k = tea.KeyPressMsg{Code: tea.KeyPgUp}
 	case "pgdown":
-		k = tea.KeyMsg{Type: tea.KeyPgDown}
+		k = tea.KeyPressMsg{Code: tea.KeyPgDown}
 	case "enter":
-		k = tea.KeyMsg{Type: tea.KeyEnter}
+		k = tea.KeyPressMsg{Code: tea.KeyEnter}
 	case "backspace":
-		k = tea.KeyMsg{Type: tea.KeyBackspace}
+		k = tea.KeyPressMsg{Code: tea.KeyBackspace}
 	default:
-		k = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(name)}
+		k = tea.KeyPressMsg{Code: []rune(name)[0], Text: name}
 	}
 
 	m, _ = m.Update(k)

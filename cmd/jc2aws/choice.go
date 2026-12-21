@@ -3,7 +3,7 @@ package main
 import (
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // ---------------------------------------------------------------------------
@@ -27,7 +27,7 @@ func newChoiceModel(title string, choices []string) choiceModel {
 
 func (m choiceModel) Update(msg tea.Msg) (choiceModel, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "up":
 			if m.cursor > 0 {

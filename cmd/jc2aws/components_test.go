@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
 )
 
 // validationError is a simple error type for testing.
@@ -53,35 +53,35 @@ func TestSelectModelNavigation(t *testing.T) {
 	m := newSelectModel("Test:", items)
 
 	// Move down
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if m.cursor != 1 {
 		t.Errorf("expected cursor 1 after down, got %d", m.cursor)
 	}
 
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if m.cursor != 2 {
 		t.Errorf("expected cursor 2 after second down, got %d", m.cursor)
 	}
 
 	// Don't go past end
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if m.cursor != 2 {
 		t.Errorf("expected cursor to stay at 2, got %d", m.cursor)
 	}
 
 	// Move up
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
 	if m.cursor != 1 {
 		t.Errorf("expected cursor 1 after up, got %d", m.cursor)
 	}
 
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
 	if m.cursor != 0 {
 		t.Errorf("expected cursor 0, got %d", m.cursor)
 	}
 
 	// Don't go before start
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
 	if m.cursor != 0 {
 		t.Errorf("expected cursor to stay at 0, got %d", m.cursor)
 	}
@@ -97,8 +97,8 @@ func TestSelectModelFilter(t *testing.T) {
 	m := newSelectModel("Region:", items)
 
 	// Type "us"
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'u'}})
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}})
+	m, _ = m.Update(tea.KeyPressMsg{Code: 'u', Text: "u"})
+	m, _ = m.Update(tea.KeyPressMsg{Code: 's', Text: "s"})
 
 	if m.filter != "us" {
 		t.Errorf("expected filter 'us', got %q", m.filter)
@@ -109,19 +109,48 @@ func TestSelectModelFilter(t *testing.T) {
 	}
 
 	// Backspace
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	if m.filter != "u" {
 		t.Errorf("expected filter 'u' after backspace, got %q", m.filter)
 	}
 
 	// Clear filter entirely
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	if m.filter != "" {
 		t.Errorf("expected empty filter, got %q", m.filter)
 	}
 
 	if len(m.filtered) != 4 {
 		t.Errorf("expected all 4 items after clearing filter, got %d", len(m.filtered))
+	}
+}
+
+func TestSelectModelFilterAcceptsSpace(t *testing.T) {
+	items := []selectItem{
+		{name: "prod east"},
+		{name: "prodeast"},
+	}
+	m := newSelectModel("Account:", items)
+
+	for _, r := range "prod" {
+		m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+
+	if m.filter != "prod " {
+		t.Errorf("expected filter %q, got %q", "prod ", m.filter)
+	}
+
+	if len(m.filtered) != 1 {
+		t.Errorf("expected 1 filtered item, got %d", len(m.filtered))
+	}
+
+	// A named key carries no text and must not reach the filter.
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyF1})
+
+	if m.filter != "prod " {
+		t.Errorf("named key changed the filter to %q", m.filter)
 	}
 }
 
@@ -132,8 +161,8 @@ func TestSelectModelEnterSelection(t *testing.T) {
 	m := newSelectModel("Pick:", items)
 
 	// Move to "two" and press enter
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	item, ok := m.Selected()
 	if !ok {
@@ -180,15 +209,15 @@ func TestSelectModelFilterCursorClamp(t *testing.T) {
 	m := newSelectModel("Test:", items)
 
 	// Move cursor to last item
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if m.cursor != 2 {
 		t.Fatalf("expected cursor at 2, got %d", m.cursor)
 	}
 
 	// Filter to just "alpha" - cursor should clamp to 0
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}})
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}})
+	m, _ = m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
+	m, _ = m.Update(tea.KeyPressMsg{Code: 'l', Text: "l"})
 
 	if m.cursor >= len(m.filtered) {
 		t.Errorf("cursor %d should be < filtered length %d", m.cursor, len(m.filtered))
@@ -228,11 +257,11 @@ func TestInputModelSubmitNoValidator(t *testing.T) {
 
 	// Type "hello"
 	for _, r := range "hello" {
-		m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
 	}
 
 	// Submit
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	if !m.IsSubmitted() {
 		t.Error("expected submitted=true after enter")
@@ -255,11 +284,11 @@ func TestInputModelSubmitWithValidatorFail(t *testing.T) {
 
 	// Type "hi" (too short)
 	for _, r := range "hi" {
-		m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
 	}
 
 	// Try submit - should fail
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	if m.IsSubmitted() {
 		t.Error("expected submitted=false when validation fails")
@@ -282,10 +311,10 @@ func TestInputModelSubmitWithValidatorPass(t *testing.T) {
 
 	// Type "hello"
 	for _, r := range "hello" {
-		m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
 	}
 
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	if !m.IsSubmitted() {
 		t.Error("expected submitted=true after valid input")
@@ -312,13 +341,13 @@ func TestInputModelErrorClearsOnTyping(t *testing.T) {
 	m := newInputModel("Field", false, validator)
 
 	// Submit empty - should set error
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.err == "" {
 		t.Fatal("expected error after submitting empty")
 	}
 
 	// Type a character - error should clear
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}})
+	m, _ = m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	if m.err != "" {
 		t.Error("expected error to clear after typing")
 	}
@@ -355,35 +384,35 @@ func TestNewChoiceModel(t *testing.T) {
 func TestChoiceModelNavigation(t *testing.T) {
 	m := newChoiceModel("Title", []string{"A", "B", "C"})
 
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if m.cursor != 1 {
 		t.Errorf("expected cursor 1, got %d", m.cursor)
 	}
 
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if m.cursor != 2 {
 		t.Errorf("expected cursor 2, got %d", m.cursor)
 	}
 
 	// Don't go past end
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if m.cursor != 2 {
 		t.Errorf("expected cursor to stay at 2, got %d", m.cursor)
 	}
 
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
 	if m.cursor != 1 {
 		t.Errorf("expected cursor 1 after up, got %d", m.cursor)
 	}
 
 	// Arrow key navigation (up)
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
 	if m.cursor != 0 {
 		t.Errorf("expected cursor 0 after up, got %d", m.cursor)
 	}
 
 	// Arrow key navigation (down)
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if m.cursor != 1 {
 		t.Errorf("expected cursor 1 after down, got %d", m.cursor)
 	}
@@ -393,8 +422,8 @@ func TestChoiceModelSelection(t *testing.T) {
 	m := newChoiceModel("Pick:", []string{"Yes", "No"})
 
 	// Move to "No" and select
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	if !m.IsChosen() {
 		t.Error("expected IsChosen()=true after enter")

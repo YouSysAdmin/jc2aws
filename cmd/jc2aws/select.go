@@ -2,8 +2,9 @@ package main
 
 import (
 	"strings"
+	"unicode/utf8"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // ---------------------------------------------------------------------------
@@ -132,7 +133,7 @@ func (m selectModel) Init() tea.Cmd { return nil }
 
 func (m selectModel) Update(msg tea.Msg) (selectModel, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		l := m.layout()
 		n := len(m.filtered)
 
@@ -175,12 +176,13 @@ func (m selectModel) Update(msg tea.Msg) (selectModel, tea.Cmd) {
 				m = m.applyFilter()
 			}
 		default:
-			// Any single-character key extends the filter. This is why no bare
-			// letter or digit can ever become a navigation binding: h/j/k/l,
+			// Any single printable character extends the filter. This is why no
+			// bare letter or digit can ever become a navigation binding: h/j/k/l,
 			// g/G, q, / and space are permanently unavailable here. Named keys
-			// (up, pgdown, ...) are multi-character and so are safe.
-			if len(msg.String()) == 1 {
-				m.filter += msg.String()
+			// (up, pgdown, ...) carry no text and so are safe. Text is read
+			// instead of String() because String() spells space as "space".
+			if utf8.RuneCountInString(msg.Text) == 1 {
+				m.filter += msg.Text
 				m = m.applyFilter()
 			}
 		}
