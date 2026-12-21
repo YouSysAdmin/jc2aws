@@ -1,3 +1,4 @@
+// Package config loads the jc2aws configuration file and its accounts.
 package config
 
 import (
@@ -37,6 +38,7 @@ func expandHome(path string) string {
 			return filepath.Join(home, strings.TrimPrefix(path, "~"))
 		}
 	}
+
 	return path
 }
 
@@ -52,7 +54,7 @@ func NewConfig(path string) (conf *Config, err error) {
 
 	// The config file may hold plaintext passwords and MFA secrets.
 	if err == nil && fi.Mode().Perm()&0o077 != 0 {
-		fmt.Fprintf(os.Stderr, "Warning: config file %s is accessible by other users (mode %o); consider chmod 600\n",
+		fmt.Fprintf(os.Stderr, "Warning: config file %s is accessible by other users (mode %o), consider chmod 600\n",
 			path, fi.Mode().Perm())
 	}
 
@@ -73,6 +75,7 @@ func NewConfig(path string) (conf *Config, err error) {
 			return conf, fmt.Errorf("account %q: unknown provider %q (supported: %s)",
 				a.Name, a.Provider, strings.Join(cloud.Names(), ", "))
 		}
+
 		for _, w := range a.Warnings() {
 			fmt.Fprintf(os.Stderr, "Warning: %s\n", w)
 		}
@@ -89,6 +92,7 @@ func (c *Config) applyDefaults(a Account) Account {
 	a.Email = cmp.Or(a.Email, c.DefaultEmail)
 	a.Password = cmp.Or(a.Password, c.DefaultPassword)
 	a.MFASecret = cmp.Or(a.MFASecret, c.DefaultMFATokenSecret)
+
 	return a
 }
 
@@ -98,6 +102,7 @@ func (c *Config) GetAccounts() (accounts []Account) {
 	for _, a := range c.Accounts {
 		accounts = append(accounts, c.applyDefaults(a))
 	}
+
 	return accounts
 }
 

@@ -41,6 +41,7 @@ func TestAllStepMetaInitialValues(t *testing.T) {
 		if s.value != "" {
 			t.Errorf("step %q should have empty initial value, got %q", s.title, s.value)
 		}
+
 		if s.source != sourceNone {
 			t.Errorf("step %q should have source=sourceNone, got %q", s.title, s.source)
 		}
@@ -67,6 +68,7 @@ func detailValue(details []detailPair, key string) string {
 			return d.value
 		}
 	}
+
 	return ""
 }
 
@@ -94,6 +96,7 @@ func TestBuildAccountSelect(t *testing.T) {
 	if m.label != "Select account:" {
 		t.Errorf("expected label 'Select account:', got %q", m.label)
 	}
+
 	if len(m.items) != 2 {
 		t.Fatalf("expected 2 items, got %d", len(m.items))
 	}
@@ -103,15 +106,19 @@ func TestBuildAccountSelect(t *testing.T) {
 	if item0.name != "prod" {
 		t.Errorf("expected name 'prod', got %q", item0.name)
 	}
+
 	if item0.description != "Production account" {
 		t.Errorf("expected description 'Production account', got %q", item0.description)
 	}
+
 	if v := detailValue(item0.details, "Email"); v != "Present" {
 		t.Errorf("expected Email=Present, got %q", v)
 	}
+
 	if v := detailValue(item0.details, "Password"); v != "Present" {
 		t.Errorf("expected Password=Present, got %q", v)
 	}
+
 	if v := detailValue(item0.details, "MFA"); v != "Present" {
 		t.Errorf("expected MFA=Present, got %q", v)
 	}
@@ -136,12 +143,15 @@ func TestBuildRoleSelect(t *testing.T) {
 	if m.label != "Select role:" {
 		t.Errorf("expected label 'Select role:', got %q", m.label)
 	}
+
 	if len(m.items) != 2 {
 		t.Fatalf("expected 2 items, got %d", len(m.items))
 	}
+
 	if m.items[0].name != "admin" {
 		t.Errorf("expected first item 'admin', got %q", m.items[0].name)
 	}
+
 	if detailValue(m.items[0].details, "ARN") != "arn:aws:iam::111:role/admin" {
 		t.Errorf("expected ARN in details")
 	}
@@ -154,9 +164,11 @@ func TestBuildRegionSelect(t *testing.T) {
 	if m.label != "Select region:" {
 		t.Errorf("expected label 'Select region:', got %q", m.label)
 	}
+
 	if len(m.items) != 2 {
 		t.Fatalf("expected 2 items, got %d", len(m.items))
 	}
+
 	if m.items[0].name != "us-east-1" {
 		t.Errorf("expected 'us-east-1', got %q", m.items[0].name)
 	}
@@ -168,6 +180,7 @@ func TestBuildOutputFormatSelect(t *testing.T) {
 	if m.label != "Select output format:" {
 		t.Errorf("expected label 'Select output format:', got %q", m.label)
 	}
+
 	if len(m.items) != 5 {
 		t.Fatalf("expected 5 output format items, got %d", len(m.items))
 	}
@@ -176,6 +189,7 @@ func TestBuildOutputFormatSelect(t *testing.T) {
 	for _, item := range m.items {
 		names[item.name] = true
 	}
+
 	for _, expected := range []string{"cli", "env", "cli-stdout", "env-stdout", "shell"} {
 		if !names[expected] {
 			t.Errorf("expected output format %q in items", expected)
@@ -205,6 +219,7 @@ func TestBuildInputFactories(t *testing.T) {
 			if m.label != tt.label {
 				t.Errorf("expected label %q, got %q", tt.label, m.label)
 			}
+
 			masked := m.input.EchoMode == textinput.EchoPassword
 			if masked != tt.masked {
 				t.Errorf("expected masked=%v, got %v", tt.masked, masked)
@@ -214,7 +229,7 @@ func TestBuildInputFactories(t *testing.T) {
 }
 
 func TestBuildARNInputsFallBackWithoutProvider(t *testing.T) {
-	// A nil provider happens before an account is chosen; the inputs must still
+	// A nil provider happens before an account is chosen. The inputs must still
 	// render with a neutral label and accept anything.
 	tests := []struct {
 		name    string
@@ -230,6 +245,7 @@ func TestBuildARNInputsFallBackWithoutProvider(t *testing.T) {
 			if m.label != tt.label {
 				t.Errorf("expected label %q, got %q", tt.label, m.label)
 			}
+
 			if err := m.validator("anything at all"); err != nil {
 				t.Errorf("nil-provider validator rejected input: %v", err)
 			}
@@ -267,7 +283,7 @@ func TestRegionListForAccountNilAccount(t *testing.T) {
 }
 
 func TestRegionListForAccountNilProvider(t *testing.T) {
-	// Before an account is chosen there is no provider; offering another
+	// Before an account is chosen there is no provider. Offering another
 	// vendor's regions would be worse than offering none.
 	if result := regionListForAccount(nil, nil); len(result) != 0 {
 		t.Errorf("expected no regions for a nil provider, got %d", len(result))
@@ -349,6 +365,7 @@ func TestTruncateARN(t *testing.T) {
 				if result[:3] != "..." {
 					t.Errorf("expected truncated ARN to start with '...', got %q", result)
 				}
+
 				// Length should be 30
 				if len(result) != 30 {
 					t.Errorf("expected truncated length 30, got %d", len(result))
@@ -371,13 +388,16 @@ func TestStepIDValues(t *testing.T) {
 	if stepAccount != 0 {
 		t.Error("stepAccount should be 0")
 	}
+
 	if stepDone != 12 {
 		t.Errorf("stepDone should be 12, got %d", int(stepDone))
 	}
+
 	// Verify ordering: Confirm < Fetching < Done
 	if stepConfirm >= stepFetching {
 		t.Error("stepConfirm should be before stepFetching")
 	}
+
 	if stepFetching >= stepDone {
 		t.Error("stepFetching should be before stepDone")
 	}
@@ -387,9 +407,11 @@ func TestSourceConstants(t *testing.T) {
 	if sourceNone != "" {
 		t.Error("sourceNone should be empty string")
 	}
+
 	if sourceInteractive != "interactive" {
 		t.Errorf("sourceInteractive should be 'interactive', got %q", sourceInteractive)
 	}
+
 	if sourcePreset != "preset" {
 		t.Errorf("sourcePreset should be 'preset', got %q", sourcePreset)
 	}

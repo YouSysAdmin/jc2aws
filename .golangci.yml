@@ -1,0 +1,27 @@
+# The default linter set (errcheck, govet, ineffassign, staticcheck,
+# unused) plus a few that only fire on a regression.
+version: "2"
+
+linters:
+  default: standard
+
+  enable:
+    - bodyclose
+    # errorlint keeps an error in the chain where errors.Is and errors.As
+    # can reach it.
+    - errorlint
+    - copyloopvar
+    - durationcheck
+    - intrange
+    - misspell
+    - nolintlint
+    - unconvert
+    - wastedassign
+
+  settings:
+    staticcheck:
+      checks:
+        - all
+        # QF1001 rewrites a negated range check into a form that is
+        # harder to read.
+        - -QF1001

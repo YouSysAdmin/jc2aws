@@ -83,7 +83,7 @@ func TestResolveOutputFormat_PresetFlagWins(t *testing.T) {
 
 func TestResolveOutputFormat_InteractiveValue(t *testing.T) {
 	resetViper()
-	// outputFormat not explicitly set — only default "cli" exists
+	// outputFormat not explicitly set - only default "cli" exists
 
 	cfg := newTestConfig(nil)
 	m := tuiModel{
@@ -101,7 +101,7 @@ func TestResolveOutputFormat_FallbackToDefault(t *testing.T) {
 	resetViper()
 	// In real usage, cobra flag default provides "cli" via BindPFlags.
 	// In unit tests, simulate this with a default value that doesn't
-	// make IsSet() true — we can't easily do this without cobra, so
+	// make IsSet() true - we can't easily do this without cobra, so
 	// we test the fallback behavior: with nothing set and no interactive
 	// value, resolveOutputFormat returns whatever viper.GetString returns
 	// (empty in tests, "cli" in production via cobra flag default).
@@ -136,15 +136,19 @@ func TestInitStep_AccountPreset(t *testing.T) {
 	if stepValue(m, stepAccount) != "prod" {
 		t.Errorf("account should be preset to 'prod', got %q", stepValue(m, stepAccount))
 	}
+
 	if stepSrc(m, stepAccount) != sourcePreset {
 		t.Errorf("account source should be %q, got %q", sourcePreset, stepSrc(m, stepAccount))
 	}
+
 	if m.account == nil {
 		t.Fatal("account pointer should be set after preset account selection")
 	}
+
 	if m.account.Name != "prod" {
 		t.Errorf("account.Name: want %q, got %q", "prod", m.account.Name)
 	}
+
 	// Should have advanced past account step
 	if m.current == stepAccount {
 		t.Error("current step should have advanced past stepAccount")
@@ -160,6 +164,7 @@ func TestInitStep_NoAccounts(t *testing.T) {
 	if stepValue(m, stepAccount) != "(no config)" {
 		t.Errorf("account should show '(no config)' when no accounts, got %q", stepValue(m, stepAccount))
 	}
+
 	if m.current == stepAccount {
 		t.Error("should advance past stepAccount when no accounts")
 	}
@@ -169,13 +174,14 @@ func TestInitStep_AccountInteractive(t *testing.T) {
 	resetViper()
 
 	cfg := newTestConfig(testAccounts())
-	// account not set — should show interactive select
+	// account not set - should show interactive select
 
 	m := newTuiModel(cfg)
 
 	if m.current != stepAccount {
 		t.Errorf("should stop at stepAccount for interactive selection, got step %d", m.current)
 	}
+
 	if m.compType != "select" {
 		t.Errorf("compType should be 'select', got %q", m.compType)
 	}
@@ -197,6 +203,7 @@ func TestInitStep_EmailPreset(t *testing.T) {
 	if stepValue(m, stepEmail) != "user@example.com" {
 		t.Errorf("email preset: want %q, got %q", "user@example.com", stepValue(m, stepEmail))
 	}
+
 	if m.current == stepEmail {
 		t.Error("should advance past stepEmail when preset")
 	}
@@ -217,6 +224,7 @@ func TestInitStep_EmailInteractive(t *testing.T) {
 	if m.current != stepEmail {
 		t.Errorf("should stay at stepEmail for interactive, got step %d", m.current)
 	}
+
 	if m.compType != "input" {
 		t.Errorf("compType should be 'input', got %q", m.compType)
 	}
@@ -238,6 +246,7 @@ func TestInitStep_PasswordPreset(t *testing.T) {
 	if stepValue(m, stepPassword) != "(set)" {
 		t.Errorf("password preset display: want '(set)', got %q", stepValue(m, stepPassword))
 	}
+
 	if m.current == stepPassword {
 		t.Error("should advance past stepPassword when preset")
 	}
@@ -259,6 +268,7 @@ func TestInitStep_RegionPreset(t *testing.T) {
 	if stepValue(m, stepRegion) != "eu-west-1" {
 		t.Errorf("region preset: want %q, got %q", "eu-west-1", stepValue(m, stepRegion))
 	}
+
 	if m.current == stepRegion {
 		t.Error("should advance past stepRegion when preset")
 	}
@@ -297,6 +307,7 @@ func TestInitStep_OutputFormatPreset(t *testing.T) {
 	if stepValue(m, stepOutputFormat) != "shell" {
 		t.Errorf("outputFormat preset: want %q, got %q", "shell", stepValue(m, stepOutputFormat))
 	}
+
 	if m.current == stepOutputFormat {
 		t.Error("should advance past stepOutputFormat when preset")
 	}
@@ -304,7 +315,7 @@ func TestInitStep_OutputFormatPreset(t *testing.T) {
 
 func TestInitStep_OutputFormatInteractive(t *testing.T) {
 	resetViper()
-	// Only default "cli" — not explicitly set
+	// Only default "cli" - not explicitly set
 
 	cfg := newTestConfig(nil)
 	m := tuiModel{
@@ -357,6 +368,7 @@ func TestInitStep_RoleNamePreset(t *testing.T) {
 	if stepValue(m, stepRole) != "admin" {
 		t.Errorf("role preset display: want %q, got %q", "admin", stepValue(m, stepRole))
 	}
+
 	if m.values[stepRole] != "arn:aws:iam::111:role/admin" {
 		t.Errorf("role ARN in values: want %q, got %q", "arn:aws:iam::111:role/admin", m.values[stepRole])
 	}
@@ -416,6 +428,7 @@ func TestInitStep_IdpURLPreset(t *testing.T) {
 	if stepValue(m, stepIdpURL) != "https://sso.jumpcloud.com/saml2/test" {
 		t.Errorf("idpURL preset: want url, got %q", stepValue(m, stepIdpURL))
 	}
+
 	if m.current == stepIdpURL {
 		t.Error("should advance past stepIdpURL when preset")
 	}
@@ -461,7 +474,7 @@ func TestInitStep_MFAPreset(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// initStep — stepCLIProfile conditional skip
+// initStep - stepCLIProfile conditional skip
 // ---------------------------------------------------------------------------
 
 func TestInitStep_CLIProfileSkippedForNonCliFormat(t *testing.T) {
@@ -484,7 +497,7 @@ func TestInitStep_CLIProfileSkippedForNonCliFormat(t *testing.T) {
 
 func TestInitStep_CLIProfileShownForCliFormat(t *testing.T) {
 	resetViper()
-	// outputFormat not explicitly set — interactive selected "cli"
+	// outputFormat not explicitly set - interactive selected "cli"
 
 	cfg := newTestConfig(nil)
 	m := tuiModel{
@@ -516,6 +529,7 @@ func TestInitStep_CLIProfilePresetValue(t *testing.T) {
 	if stepValue(m, stepCLIProfile) != "myprofile" {
 		t.Errorf("profile should be 'myprofile', got %q", stepValue(m, stepCLIProfile))
 	}
+
 	if m.current == stepCLIProfile {
 		t.Error("should advance past stepCLIProfile when preset")
 	}
@@ -541,7 +555,7 @@ func TestInitStep_CLIProfileFromAccount(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// initStep — stepConfirm
+// initStep - stepConfirm
 // ---------------------------------------------------------------------------
 
 func TestInitStep_Confirm(t *testing.T) {
@@ -562,7 +576,7 @@ func TestInitStep_Confirm(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// initStep — stepDone branching by output format
+// initStep - stepDone branching by output format
 // ---------------------------------------------------------------------------
 
 func TestInitStep_DoneShellFormat(t *testing.T) {
@@ -601,6 +615,7 @@ func TestInitStep_DonePresetStdout(t *testing.T) {
 			if m.compType != "" {
 				t.Errorf("compType should be empty for preset %s (immediate quit), got %q", format, m.compType)
 			}
+
 			if !m.done {
 				t.Errorf("done should be true for preset %s", format)
 			}
@@ -613,7 +628,7 @@ func TestInitStep_DoneFileBasedFormat(t *testing.T) {
 		t.Run(format+"/default-exit", func(t *testing.T) {
 			resetViper()
 			viper.Set(keyOutputFormat, format)
-			// No tui_done_action set — defaults to exit
+			// No tui_done_action set - defaults to exit
 
 			cfg := newTestConfig(nil)
 			m := tuiModel{
@@ -627,6 +642,7 @@ func TestInitStep_DoneFileBasedFormat(t *testing.T) {
 			if m.compType != "" {
 				t.Errorf("compType should be empty for default exit, got %q", m.compType)
 			}
+
 			if !m.done {
 				t.Errorf("done should be true for default exit")
 			}
@@ -649,6 +665,7 @@ func TestInitStep_DoneFileBasedFormat(t *testing.T) {
 			if m.compType != "" {
 				t.Errorf("compType should be empty for exit, got %q", m.compType)
 			}
+
 			if !m.done {
 				t.Errorf("done should be true for exit")
 			}
@@ -671,6 +688,7 @@ func TestInitStep_DoneFileBasedFormat(t *testing.T) {
 			if m.compType != "choice" {
 				t.Errorf("compType should be 'choice' for menu, got %q", m.compType)
 			}
+
 			if m.done {
 				t.Errorf("done should be false for menu")
 			}
@@ -693,6 +711,7 @@ func TestInitStep_DoneFileBasedFormat(t *testing.T) {
 			if m.compType != "await-key" {
 				t.Errorf("compType should be 'await-key' for wait, got %q", m.compType)
 			}
+
 			if m.done {
 				t.Errorf("done should be false for wait")
 			}
@@ -720,6 +739,7 @@ func TestInitStep_DoneInteractiveStdout(t *testing.T) {
 			if m.compType != "" {
 				t.Errorf("compType should be empty for interactive %s (immediate quit), got %q", format, m.compType)
 			}
+
 			if !m.done {
 				t.Errorf("done should be true for interactive %s", format)
 			}
@@ -747,15 +767,19 @@ func TestHandleSelectResult_Account(t *testing.T) {
 	if m.account == nil {
 		t.Fatal("account should be set after selection")
 	}
+
 	if m.account.Name != "prod" {
 		t.Errorf("account.Name: want %q, got %q", "prod", m.account.Name)
 	}
+
 	if stepSrc(m, stepAccount) != sourceInteractive {
 		t.Errorf("source should be %q, got %q", sourceInteractive, stepSrc(m, stepAccount))
 	}
+
 	if stepValue(m, stepAccount) != "prod" {
 		t.Errorf("display: want %q, got %q", "prod", stepValue(m, stepAccount))
 	}
+
 	// Account defaults should now be resolved via resolveString with the account pointer
 	email := resolveString(keyEmail, m.account)
 	if email != "prod@example.com" {
@@ -781,9 +805,11 @@ func TestHandleSelectResult_RoleStoresARN(t *testing.T) {
 	if m.values[stepRole] != "arn:aws:iam::111:role/admin" {
 		t.Errorf("role ARN: want %q, got %q", "arn:aws:iam::111:role/admin", m.values[stepRole])
 	}
+
 	if stepValue(m, stepRole) != "admin" {
 		t.Errorf("display: want %q, got %q", "admin", stepValue(m, stepRole))
 	}
+
 	if stepSrc(m, stepRole) != sourceInteractive {
 		t.Errorf("source should be %q, got %q", sourceInteractive, stepSrc(m, stepRole))
 	}
@@ -839,6 +865,7 @@ func TestHandleInputResult_Email(t *testing.T) {
 	if m.values[stepEmail] != "user@example.com" {
 		t.Errorf("email value: want %q, got %q", "user@example.com", m.values[stepEmail])
 	}
+
 	if stepValue(m, stepEmail) != "user@example.com" {
 		t.Errorf("email display: want %q, got %q", "user@example.com", stepValue(m, stepEmail))
 	}
@@ -854,6 +881,7 @@ func TestHandleInputResult_PasswordMasked(t *testing.T) {
 	if m.values[stepPassword] != "secret123" {
 		t.Errorf("password raw value: want %q, got %q", "secret123", m.values[stepPassword])
 	}
+
 	if stepValue(m, stepPassword) != "(set)" {
 		t.Errorf("password display should be masked: want '(set)', got %q", stepValue(m, stepPassword))
 	}
@@ -869,6 +897,7 @@ func TestHandleInputResult_MFAMasked(t *testing.T) {
 	if m.values[stepMFA] != "123456" {
 		t.Errorf("mfa raw value: want %q, got %q", "123456", m.values[stepMFA])
 	}
+
 	if stepValue(m, stepMFA) != "(set)" {
 		t.Errorf("mfa display should be masked: want '(set)', got %q", stepValue(m, stepMFA))
 	}
@@ -885,6 +914,7 @@ func TestHandleInputResult_RoleTruncatesARN(t *testing.T) {
 	if m.values[stepRole] != longARN {
 		t.Errorf("role raw value should be full ARN: got %q", m.values[stepRole])
 	}
+
 	display := stepValue(m, stepRole)
 	if len(display) > 30 {
 		t.Errorf("role display should be truncated to <=30 chars, got %d: %q", len(display), display)
@@ -902,6 +932,7 @@ func TestHandleInputResult_PrincipalARNTruncated(t *testing.T) {
 	if m.values[stepPrincipalARN] != longARN {
 		t.Error("raw value should be full ARN")
 	}
+
 	display := stepValue(m, stepPrincipalARN)
 	if len(display) > 30 {
 		t.Errorf("display should be truncated, got %d chars: %q", len(display), display)
@@ -930,6 +961,7 @@ func TestHandleInputResult_CLIProfile(t *testing.T) {
 	if m.values[stepCLIProfile] != "my-profile" {
 		t.Errorf("profile value: want %q, got %q", "my-profile", m.values[stepCLIProfile])
 	}
+
 	if stepValue(m, stepCLIProfile) != "my-profile" {
 		t.Errorf("profile display: want %q, got %q", "my-profile", stepValue(m, stepCLIProfile))
 	}
@@ -972,6 +1004,7 @@ func TestHandleChoiceResult_ConfirmAdvancesToFetching(t *testing.T) {
 	if rm.current != stepFetching {
 		t.Errorf("should transition to stepFetching, got step %d", rm.current)
 	}
+
 	if rm.compType != "spinner" {
 		t.Errorf("compType should be 'spinner', got %q", rm.compType)
 	}
@@ -996,6 +1029,7 @@ func TestHandleChoiceResult_ConfirmRestart(t *testing.T) {
 	if rm.current != stepAccount {
 		t.Errorf("restart should return to stepAccount, got step %d", rm.current)
 	}
+
 	if len(rm.values) != 0 {
 		t.Errorf("restart should clear values, got %d values", len(rm.values))
 	}
@@ -1041,9 +1075,11 @@ func TestHandleChoiceResult_DoneQuit(t *testing.T) {
 	if !rm.done {
 		t.Error("Quit should set done=true")
 	}
+
 	if rm.quitting {
 		t.Error("Quit should NOT set quitting=true (that's for ctrl+c)")
 	}
+
 	if cmd == nil {
 		t.Error("Quit should return a tea.Cmd (tea.Quit)")
 	}
@@ -1073,16 +1109,20 @@ func TestRestart_ClearsState(t *testing.T) {
 	if nm.current != stepAccount {
 		t.Errorf("restart should return to stepAccount, got step %d", nm.current)
 	}
+
 	if len(nm.values) != 0 {
 		t.Errorf("restart should clear values, got %d", len(nm.values))
 	}
+
 	if nm.account != nil {
 		t.Error("restart should clear account")
 	}
+
 	// Terminal dimensions should be preserved
 	if nm.width != 200 {
 		t.Errorf("restart should preserve width: want 200, got %d", nm.width)
 	}
+
 	if nm.height != 50 {
 		t.Errorf("restart should preserve height: want 50, got %d", nm.height)
 	}
@@ -1106,13 +1146,16 @@ func TestRestart_ProducesValidModel(t *testing.T) {
 	if nm.current != stepAccount {
 		t.Errorf("restart model should start at stepAccount, got %d", nm.current)
 	}
+
 	if nm.compType != "select" {
 		t.Errorf("restart model should have select component, got %q", nm.compType)
 	}
+
 	// Terminal dimensions should be preserved
 	if nm.width != 160 {
 		t.Errorf("restart should preserve width: want 160, got %d", nm.width)
 	}
+
 	if nm.height != 40 {
 		t.Errorf("restart should preserve height: want 40, got %d", nm.height)
 	}
@@ -1130,6 +1173,7 @@ func TestESC_RestartFromSelect(t *testing.T) {
 	if m.compType != "select" {
 		t.Skipf("expected select compType at start, got %q", m.compType)
 	}
+
 	// Simulate real terminal size
 	m.width = 200
 	m.height = 50
@@ -1140,10 +1184,12 @@ func TestESC_RestartFromSelect(t *testing.T) {
 	if rm.current != stepAccount {
 		t.Errorf("ESC should restart to stepAccount, got %d", rm.current)
 	}
+
 	// Terminal dimensions should be preserved across ESC restart
 	if rm.width != 200 {
 		t.Errorf("ESC restart should preserve width: want 200, got %d", rm.width)
 	}
+
 	if rm.height != 50 {
 		t.Errorf("ESC restart should preserve height: want 50, got %d", rm.height)
 	}
@@ -1232,6 +1278,7 @@ func TestESC_BlockedDuringSpinner(t *testing.T) {
 	if rm.current != stepFetching {
 		t.Errorf("ESC during spinner should be ignored: got step %d", rm.current)
 	}
+
 	if rm.compType != "spinner" {
 		t.Errorf("compType should still be 'spinner', got %q", rm.compType)
 	}
@@ -1253,9 +1300,11 @@ func TestCtrlC_SetsQuitting(t *testing.T) {
 	if !rm.quitting {
 		t.Error("ctrl+c should set quitting=true")
 	}
+
 	if rm.done {
 		t.Error("ctrl+c should not set done=true")
 	}
+
 	if cmd == nil {
 		t.Error("ctrl+c should return tea.Quit command")
 	}
@@ -1283,12 +1332,15 @@ func TestUpdate_CredentialResultError(t *testing.T) {
 	if rm.credErr == nil {
 		t.Error("credErr should be set")
 	}
+
 	if rm.current != stepDone {
 		t.Errorf("should transition to stepDone on error, got %d", rm.current)
 	}
+
 	if rm.compType != "choice" {
 		t.Errorf("compType should be 'choice' (error menu) on credential error, got %q", rm.compType)
 	}
+
 	if rm.done {
 		t.Error("done should be false on error — user must see the error")
 	}
@@ -1322,9 +1374,11 @@ func TestUpdate_CredentialResultSuccess(t *testing.T) {
 	if rm.credResult == nil {
 		t.Error("credResult should be set")
 	}
+
 	if rm.credResult.AccessKeyID != "AKIA" {
 		t.Errorf("credential access key: want %q, got %q", "AKIA", rm.credResult.AccessKeyID)
 	}
+
 	if cmd == nil {
 		t.Error("should return a command for writeOutput")
 	}
@@ -1353,6 +1407,7 @@ func TestUpdate_OutputResultSuccess(t *testing.T) {
 	if !rm.outputDone {
 		t.Error("outputDone should be true")
 	}
+
 	if rm.current != stepDone {
 		t.Errorf("should transition to stepDone, got %d", rm.current)
 	}
@@ -1362,7 +1417,7 @@ func TestUpdate_OutputResultWithText(t *testing.T) {
 	// With the stdout refactor, outputResultMsg no longer carries text.
 	// Stdout formats now always defer to post-TUI and immediately quit.
 	resetViper()
-	// outputFormat not explicitly set — interactive selection
+	// outputFormat not explicitly set - interactive selection
 
 	cfg := newTestConfig(nil)
 	m := tuiModel{
@@ -1379,10 +1434,12 @@ func TestUpdate_OutputResultWithText(t *testing.T) {
 	if !rm.outputDone {
 		t.Error("outputDone should be true")
 	}
+
 	// For stdout formats, initStep sets done=true for immediate quit
 	if !rm.done {
 		t.Error("done should be true for stdout format")
 	}
+
 	if cmd == nil {
 		t.Error("should return tea.Quit command for stdout format")
 	}
@@ -1406,12 +1463,15 @@ func TestUpdate_OutputResultError(t *testing.T) {
 	if rm.outputErr == nil {
 		t.Error("outputErr should be set")
 	}
+
 	if !rm.outputDone {
 		t.Error("outputDone should be true even on error")
 	}
+
 	if rm.compType != "choice" {
 		t.Errorf("compType should be 'choice' (error menu) on output error, got %q", rm.compType)
 	}
+
 	if rm.done {
 		t.Error("done should be false on output error — user must see the error")
 	}
@@ -1424,6 +1484,7 @@ func TestInitStep_DoneErrorIgnoresTUIDoneAction(t *testing.T) {
 		if action != "" {
 			name = action
 		}
+
 		t.Run(name, func(t *testing.T) {
 			resetViper()
 			viper.Set(keyOutputFormat, "cli")
@@ -1444,6 +1505,7 @@ func TestInitStep_DoneErrorIgnoresTUIDoneAction(t *testing.T) {
 			if m.compType != "choice" {
 				t.Errorf("compType should be 'choice' on error regardless of tui_done_action=%q, got %q", action, m.compType)
 			}
+
 			if m.done {
 				t.Errorf("done should be false on error regardless of tui_done_action=%q", action)
 			}
@@ -1474,6 +1536,7 @@ func TestPreResolveSteps_WithFullAccount(t *testing.T) {
 	if stepSrc(m, stepEmail) != sourcePreset {
 		t.Errorf("email source: want %q, got %q", sourcePreset, stepSrc(m, stepEmail))
 	}
+
 	if stepValue(m, stepEmail) != "prod@example.com" {
 		t.Errorf("email value: want %q, got %q", "prod@example.com", stepValue(m, stepEmail))
 	}
@@ -1482,6 +1545,7 @@ func TestPreResolveSteps_WithFullAccount(t *testing.T) {
 	if stepSrc(m, stepPassword) != sourcePreset {
 		t.Errorf("password source: want %q, got %q", sourcePreset, stepSrc(m, stepPassword))
 	}
+
 	if stepValue(m, stepPassword) != "(set)" {
 		t.Errorf("password value: want %q, got %q", "(set)", stepValue(m, stepPassword))
 	}
@@ -1500,11 +1564,12 @@ func TestPreResolveSteps_WithFullAccount(t *testing.T) {
 	if stepSrc(m, stepMFA) != sourcePreset {
 		t.Errorf("mfa source: want %q, got %q", sourcePreset, stepSrc(m, stepMFA))
 	}
+
 	if stepValue(m, stepMFA) != "(set)" {
 		t.Errorf("mfa value: want %q, got %q", "(set)", stepValue(m, stepMFA))
 	}
 
-	// AWS CLI Profile — output format not set, so resolveOutputFormat returns ""
+	// AWS CLI Profile - output format not set, so resolveOutputFormat returns ""
 	// which is neither "cli" nor "cli-stdout", so profile should be "(n/a)"
 	if stepSrc(m, stepCLIProfile) != sourcePreset {
 		t.Errorf("cliProfile source: want %q, got %q", sourcePreset, stepSrc(m, stepCLIProfile))
@@ -1535,6 +1600,7 @@ func TestPreResolveSteps_WithViperOnly(t *testing.T) {
 	if stepSrc(m, stepOutputFormat) != sourcePreset {
 		t.Errorf("outputFormat source: want %q, got %q", sourcePreset, stepSrc(m, stepOutputFormat))
 	}
+
 	if stepValue(m, stepOutputFormat) != "env" {
 		t.Errorf("outputFormat value: want %q, got %q", "env", stepValue(m, stepOutputFormat))
 	}
@@ -1543,6 +1609,7 @@ func TestPreResolveSteps_WithViperOnly(t *testing.T) {
 	if stepSrc(m, stepEmail) != sourcePreset {
 		t.Errorf("email source: want %q, got %q", sourcePreset, stepSrc(m, stepEmail))
 	}
+
 	if stepValue(m, stepEmail) != "viper@example.com" {
 		t.Errorf("email value: want %q, got %q", "viper@example.com", stepValue(m, stepEmail))
 	}
@@ -1551,6 +1618,7 @@ func TestPreResolveSteps_WithViperOnly(t *testing.T) {
 	if stepSrc(m, stepRegion) != sourcePreset {
 		t.Errorf("region source: want %q, got %q", sourcePreset, stepSrc(m, stepRegion))
 	}
+
 	if stepValue(m, stepRegion) != "eu-west-1" {
 		t.Errorf("region value: want %q, got %q", "eu-west-1", stepValue(m, stepRegion))
 	}
@@ -1576,6 +1644,7 @@ func TestPreResolveSteps_NoAccount(t *testing.T) {
 		if s.id == stepCLIProfile {
 			continue
 		}
+
 		if s.source == sourcePreset {
 			t.Errorf("step %d (%s) should not be preset with no account and no Viper, got source=%q value=%q",
 				s.id, s.title, s.source, s.value)
@@ -1606,6 +1675,7 @@ func TestPreResolveSteps_PartialAccount(t *testing.T) {
 	if stepSrc(m, stepEmail) != sourcePreset {
 		t.Errorf("email should be preset, got source=%q", stepSrc(m, stepEmail))
 	}
+
 	if stepValue(m, stepEmail) != "partial@example.com" {
 		t.Errorf("email value: want %q, got %q", "partial@example.com", stepValue(m, stepEmail))
 	}
@@ -1649,6 +1719,7 @@ func TestPreResolveSteps_RoleARNFromViper(t *testing.T) {
 	if stepSrc(m, stepRole) != sourcePreset {
 		t.Errorf("role source: want %q, got %q", sourcePreset, stepSrc(m, stepRole))
 	}
+
 	if stepValue(m, stepRole) != "arn:aws:iam::111:role/direct" {
 		t.Errorf("role value: want ARN, got %q", stepValue(m, stepRole))
 	}
@@ -1673,6 +1744,7 @@ func TestPreResolveSteps_RoleNameFromViper(t *testing.T) {
 	if stepSrc(m, stepRole) != sourcePreset {
 		t.Errorf("role source: want %q, got %q", sourcePreset, stepSrc(m, stepRole))
 	}
+
 	if stepValue(m, stepRole) != "admin" {
 		t.Errorf("role display: want %q, got %q", "admin", stepValue(m, stepRole))
 	}
@@ -1697,6 +1769,7 @@ func TestPreResolveSteps_CLIProfileForCliFormat(t *testing.T) {
 	if stepSrc(m, stepCLIProfile) != sourcePreset {
 		t.Errorf("cliProfile source: want %q, got %q", sourcePreset, stepSrc(m, stepCLIProfile))
 	}
+
 	if stepValue(m, stepCLIProfile) != "my-profile" {
 		t.Errorf("cliProfile value: want %q, got %q", "my-profile", stepValue(m, stepCLIProfile))
 	}
@@ -1720,6 +1793,7 @@ func TestPreResolveSteps_CLIProfileNAForNonCliFormat(t *testing.T) {
 	if stepSrc(m, stepCLIProfile) != sourcePreset {
 		t.Errorf("cliProfile source: want %q, got %q", sourcePreset, stepSrc(m, stepCLIProfile))
 	}
+
 	if stepValue(m, stepCLIProfile) != "(n/a)" {
 		t.Errorf("cliProfile value: want %q, got %q", "(n/a)", stepValue(m, stepCLIProfile))
 	}
@@ -1737,9 +1811,11 @@ func TestPreResolveSteps_CalledFromNewTuiModel(t *testing.T) {
 	if stepSrc(m, stepEmail) != sourcePreset {
 		t.Errorf("email should be preset after newTuiModel with account preset, got %q", stepSrc(m, stepEmail))
 	}
+
 	if stepSrc(m, stepPassword) != sourcePreset {
 		t.Errorf("password should be preset after newTuiModel with account preset, got %q", stepSrc(m, stepPassword))
 	}
+
 	if stepSrc(m, stepMFA) != sourcePreset {
 		t.Errorf("mfa should be preset after newTuiModel with account preset, got %q", stepSrc(m, stepMFA))
 	}
@@ -1763,6 +1839,7 @@ func TestPreResolveSteps_CalledFromHandleSelectResult(t *testing.T) {
 	if stepSrc(m, stepEmail) != sourcePreset {
 		t.Errorf("email should be preset after account selection, got source=%q", stepSrc(m, stepEmail))
 	}
+
 	if stepSrc(m, stepPassword) != sourcePreset {
 		t.Errorf("password should be preset after account selection, got source=%q", stepSrc(m, stepPassword))
 	}
@@ -1791,6 +1868,7 @@ func TestWriteOutput_ShellReturnsEmptyResult(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected outputResultMsg, got %T", msg)
 	}
+
 	if result.err != nil {
 		t.Errorf("shell writeOutput should not error: %v", result.err)
 	}
@@ -1817,6 +1895,7 @@ func TestWriteOutput_PresetStdoutReturnsEmptyResult(t *testing.T) {
 			if !ok {
 				t.Fatalf("expected outputResultMsg, got %T", msg)
 			}
+
 			if result.err != nil {
 				t.Errorf("preset stdout should not error: %v", result.err)
 			}
@@ -1836,7 +1915,7 @@ func TestWriteOutput_InteractiveStdoutDefersToPostTUI(t *testing.T) {
 	for _, format := range []string{"cli-stdout", "env-stdout"} {
 		t.Run(format, func(t *testing.T) {
 			resetViper()
-			// outputFormat not explicitly set — interactive
+			// outputFormat not explicitly set - interactive
 			// awsCliProfile set via Viper
 			viper.Set(keyCLIProfile, "test-profile")
 
@@ -1853,6 +1932,7 @@ func TestWriteOutput_InteractiveStdoutDefersToPostTUI(t *testing.T) {
 			if !ok {
 				t.Fatalf("expected outputResultMsg, got %T", msg)
 			}
+
 			if result.err != nil {
 				t.Errorf("interactive stdout should not error: %v", result.err)
 			}
@@ -1883,6 +1963,7 @@ func TestAwaitKey_AnyKeypressExits(t *testing.T) {
 	if !rm.done {
 		t.Error("any keypress in await-key should set done=true")
 	}
+
 	if cmd == nil {
 		t.Error("should return tea.Quit command")
 	}
@@ -1904,6 +1985,7 @@ func TestUpdate_WindowSizeMsg(t *testing.T) {
 	if rm.width != 120 {
 		t.Errorf("width: want 120, got %d", rm.width)
 	}
+
 	if rm.height != 40 {
 		t.Errorf("height: want 40, got %d", rm.height)
 	}
@@ -1922,18 +2004,23 @@ func TestNewTuiModel_Defaults(t *testing.T) {
 	if m.appCfg != cfg {
 		t.Error("appCfg should be set")
 	}
+
 	if m.values == nil {
 		t.Error("values should be initialized")
 	}
+
 	if m.quitting {
 		t.Error("quitting should be false")
 	}
+
 	if m.done {
 		t.Error("done should be false")
 	}
+
 	if m.width != 80 {
 		t.Errorf("default width: want 80, got %d", m.width)
 	}
+
 	if m.height != 24 {
 		t.Errorf("default height: want 24, got %d", m.height)
 	}
@@ -1957,6 +2044,7 @@ func TestNewTuiModel_AllPresetsSkipToConfirm(t *testing.T) {
 	if m.current != stepConfirm {
 		t.Errorf("with all presets, should land at stepConfirm, got step %d", m.current)
 	}
+
 	if m.compType != "choice" {
 		t.Errorf("compType at confirm should be 'choice', got %q", m.compType)
 	}
@@ -2092,12 +2180,15 @@ func TestAccountInfoText_NilExpirationAndPlaceholders(t *testing.T) {
 	if strings.Contains(out, "Expires:") {
 		t.Errorf("nil expiration should omit Expires line, got:\n%s", out)
 	}
+
 	if strings.Contains(out, "Account:") {
 		t.Errorf("placeholder account value should be suppressed, got:\n%s", out)
 	}
+
 	if strings.Contains(out, "Role:") {
 		t.Errorf("empty role should be suppressed, got:\n%s", out)
 	}
+
 	if !strings.Contains(out, "Region:") || !strings.Contains(out, "us-east-1") {
 		t.Errorf("region should still be present, got:\n%s", out)
 	}

@@ -57,6 +57,7 @@ func TestToSTSInput(t *testing.T) {
 			if !reflect.DeepEqual(gotS, tt.wantS) {
 				t.Errorf("ToAwsInput() gotS = %v, want %v", gotS, tt.wantS)
 			}
+
 			if gotR != tt.wantR {
 				t.Errorf("ToAwsInput() gotR = %v, want %v", gotR, tt.wantR)
 			}
@@ -65,7 +66,6 @@ func TestToSTSInput(t *testing.T) {
 }
 
 func TestProviderEnvTable(t *testing.T) {
-
 	type fields struct {
 		AccessKeyID     string
 		SecretAccessKey string
@@ -109,7 +109,6 @@ func TestProviderEnvTable(t *testing.T) {
 }
 
 func TestEnvStringForAWS(t *testing.T) {
-
 	type fields struct {
 		AccessKeyID     string
 		SecretAccessKey string
@@ -156,7 +155,6 @@ func TestEnvStringForAWS(t *testing.T) {
 }
 
 func TestRenderCredentialsINI(t *testing.T) {
-
 	timeNow := time.Now()
 
 	type fields struct {
@@ -226,8 +224,10 @@ aws_session_token     = TEST_SESSION_TOKEN
 			})
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ToProfile() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
+
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("ToProfile() got = %v, want %v", string(got), string(tt.want))
 			}
@@ -236,7 +236,6 @@ aws_session_token     = TEST_SESSION_TOKEN
 }
 
 func TestToCredentials(t *testing.T) {
-
 	timeNow := time.Now()
 
 	type args struct {

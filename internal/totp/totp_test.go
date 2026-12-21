@@ -50,6 +50,7 @@ func TestGetToken(t *testing.T) {
 
 			if (err != nil) != tt.wantErr {
 				t.Errorf("GetToken() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 
@@ -118,6 +119,7 @@ func TestGenerateTOTP(t *testing.T) {
 
 			if (err != nil) != tt.wantErr {
 				t.Errorf("generateTOTP() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 
@@ -230,7 +232,7 @@ func TestBase32DecodingEdgeCases(t *testing.T) {
 		{
 			name:      "only whitespace",
 			secretKey: "   ",
-			wantErr:   true, // Normalizes to empty — an error, not a bogus code
+			wantErr:   true, // Normalizes to empty - an error, not a bogus code
 		},
 		{
 			name:      "invalid characters",

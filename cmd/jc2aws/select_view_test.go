@@ -22,6 +22,7 @@ func newDetailedSelect(t *testing.T, n, width, height int) selectModel {
 			},
 		})
 	}
+
 	return newSelectModel("Select account:", items).WithSize(width, height)
 }
 
@@ -80,6 +81,7 @@ func TestSelectModelViewCounter(t *testing.T) {
 					t.Errorf("view does not contain %q\n%s", want, v)
 				}
 			}
+
 			for _, unwanted := range tt.wantNotContains {
 				if strings.Contains(v, unwanted) {
 					t.Errorf("view unexpectedly contains %q\n%s", unwanted, v)
@@ -144,6 +146,7 @@ func TestSelectModelViewHintMentionsColumnsOnlyWhenMultiColumn(t *testing.T) {
 	if l := single.layout(); l.cols != 1 {
 		t.Fatalf("fixture must be single-column, got %d", l.cols)
 	}
+
 	if v := single.View(); strings.Contains(v, "←/→") {
 		t.Error("single-column view advertises column keys that do nothing")
 	}
@@ -152,6 +155,7 @@ func TestSelectModelViewHintMentionsColumnsOnlyWhenMultiColumn(t *testing.T) {
 	if l := multi.layout(); l.cols < 2 {
 		t.Fatalf("fixture must be multi-column, got %d", l.cols)
 	}
+
 	if v := multi.View(); !strings.Contains(v, "←/→") {
 		t.Error("multi-column view does not advertise the column keys")
 	}
@@ -163,10 +167,12 @@ func TestSelectModelViewAllItemsReachable(t *testing.T) {
 	if v := m.View(); !strings.Contains(v, "item-00") {
 		t.Errorf("first item not visible at the top\n%s", v)
 	}
+
 	m = key(m, "end")
 	if v := m.View(); !strings.Contains(v, "item-59") {
 		t.Errorf("last item not reachable via end\n%s", v)
 	}
+
 	m = key(m, "home")
 	if v := m.View(); !strings.Contains(v, "item-00") {
 		t.Errorf("first item not reachable via home\n%s", v)
@@ -189,6 +195,7 @@ func TestSelectModelViewDetailsPlacement(t *testing.T) {
 	if l := wide.layout(); l.detailsWidth == 0 {
 		t.Fatalf("fixture must use the side pane, got detailsWidth=0 (width=%d)", l.listWidth)
 	}
+
 	sideBySide := false
 	for _, line := range strings.Split(wide.View(), "\n") {
 		if strings.Contains(line, "account-0") && strings.Contains(line, "Provider:") {
@@ -196,6 +203,7 @@ func TestSelectModelViewDetailsPlacement(t *testing.T) {
 			break
 		}
 	}
+
 	if !sideBySide {
 		t.Errorf("details are not beside the list\n%s", wide.View())
 	}
@@ -205,11 +213,13 @@ func TestSelectModelViewDetailsPlacement(t *testing.T) {
 	if l := narrow.layout(); l.detailsWidth != 0 {
 		t.Fatalf("fixture must stack, got detailsWidth=%d", l.detailsWidth)
 	}
+
 	for _, line := range strings.Split(narrow.View(), "\n") {
 		if strings.Contains(line, "account-0") && strings.Contains(line, "Provider:") {
 			t.Errorf("narrow view put details beside the list\n%s", narrow.View())
 		}
 	}
+
 	if !strings.Contains(narrow.View(), "Provider:") {
 		t.Errorf("narrow view dropped the details entirely\n%s", narrow.View())
 	}
@@ -255,6 +265,7 @@ func TestSelectModelViewDividesThePanes(t *testing.T) {
 	if l.detailsWidth == 0 {
 		t.Fatalf("fixture must use the side pane")
 	}
+
 	if l.capacity < 20 {
 		t.Fatalf("fixture must not overflow, capacity=%d", l.capacity)
 	}
@@ -266,9 +277,11 @@ func TestSelectModelViewDividesThePanes(t *testing.T) {
 			ruleRows++
 		}
 	}
+
 	if ruleRows == 0 {
 		t.Fatalf("no rule between the list and the details pane\n%s", v)
 	}
+
 	// The list is the taller pane here, so the rule spans exactly it: it must
 	// neither stop short nor dangle into the rows reserved for the counter.
 	if ruleRows != l.rows {
@@ -280,6 +293,7 @@ func TestSelectModelViewDividesThePanes(t *testing.T) {
 	if narrow.layout().detailsWidth != 0 {
 		t.Fatalf("fixture must stack")
 	}
+
 	if strings.Contains(narrow.View(), scrollTrack) {
 		t.Errorf("stacked view drew a pane divider\n%s", narrow.View())
 	}

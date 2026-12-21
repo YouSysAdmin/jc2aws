@@ -23,7 +23,7 @@ import (
 const DefaultProfileName = "default"
 
 // Session duration bounds accepted by Alibaba Cloud STS, in seconds. The real
-// ceiling is the assumed role's MaxSessionDuration, which the API enforces; the
+// ceiling is the assumed role's MaxSessionDuration, which the API enforces. The
 // upper bound here is the widest a role may be configured for.
 const (
 	minDurationSeconds = 900
@@ -43,11 +43,14 @@ var regionRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)+$`)
 // Provider implements cloud.Provider for Alibaba Cloud.
 type Provider struct {
 	// endpoint overrides the SDK's regional endpoint derivation. It is only set
-	// by tests; in production the SDK builds sts.<region>.aliyuncs.com itself.
+	// by tests. In production the SDK builds sts.<region>.aliyuncs.com itself.
 	endpoint string
+
 	// protocol overrides the request scheme, likewise only for tests.
 	protocol string
 }
+
+var _ cloud.Provider = (*Provider)(nil)
 
 // Option customises a Provider.
 type Option func(*Provider)
@@ -60,8 +63,10 @@ func WithEndpoint(endpoint string) Option {
 	return func(p *Provider) {
 		if rest, ok := strings.CutPrefix(endpoint, "http://"); ok {
 			p.endpoint, p.protocol = rest, "HTTP"
+
 			return
 		}
+
 		p.endpoint = strings.TrimPrefix(endpoint, "https://")
 	}
 }
@@ -72,10 +77,9 @@ func New(opts ...Option) *Provider {
 	for _, opt := range opts {
 		opt(p)
 	}
+
 	return p
 }
-
-var _ cloud.Provider = (*Provider)(nil)
 
 // Name returns the canonical provider name "alibaba".
 func (*Provider) Name() string { return cloud.NameAlibaba }
@@ -102,12 +106,14 @@ func (*Provider) SessionDurationRange() (int, int) {
 // ValidateRoleARN reports whether s is a well-formed RAM role ARN.
 func (*Provider) ValidateRoleARN(s string) error {
 	_, err := ParseRoleARN(s)
+
 	return err
 }
 
 // ValidateProviderARN reports whether s is a well-formed RAM SAML provider ARN.
 func (*Provider) ValidateProviderARN(s string) error {
 	_, err := ParseSAMLProviderARN(s)
+
 	return err
 }
 
@@ -121,9 +127,11 @@ func (*Provider) ValidateRegion(s string) error {
 	if s == "" {
 		return errors.New("region must not be empty")
 	}
+
 	if !regionRe.MatchString(s) {
 		return fmt.Errorf("invalid region %q for Alibaba Cloud", s)
 	}
+
 	return nil
 }
 
@@ -134,6 +142,7 @@ func (p *Provider) ValidateDuration(d int32) error {
 		return fmt.Errorf("session duration %d is out of the allowed range %d-%d seconds",
 			d, minDuration, maxDuration)
 	}
+
 	return nil
 }
 
@@ -143,6 +152,7 @@ func ParseExpiration(s string) (*time.Time, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse sts expiration %q: %w", s, err)
 	}
+
 	return &t, nil
 }
 
@@ -151,12 +161,15 @@ func (p *Provider) AssumeRoleWithSAML(ctx context.Context, in cloud.SAMLInput) (
 	if err := p.ValidateRegion(in.Region); err != nil {
 		return cloud.Credentials{}, err
 	}
+
 	if err := p.ValidateRoleARN(in.RoleARN); err != nil {
 		return cloud.Credentials{}, err
 	}
+
 	if err := p.ValidateProviderARN(in.ProviderARN); err != nil {
 		return cloud.Credentials{}, err
 	}
+
 	if err := p.ValidateDuration(in.DurationSeconds); err != nil {
 		return cloud.Credentials{}, err
 	}
@@ -169,6 +182,7 @@ func (p *Provider) AssumeRoleWithSAML(ctx context.Context, in cloud.SAMLInput) (
 	if p.endpoint != "" {
 		cfg.Endpoint = dara.String(p.endpoint)
 	}
+
 	if p.protocol != "" {
 		cfg.Protocol = dara.String(p.protocol)
 	}
@@ -190,6 +204,7 @@ func (p *Provider) AssumeRoleWithSAML(ctx context.Context, in cloud.SAMLInput) (
 	if err != nil {
 		return cloud.Credentials{}, fmt.Errorf("failed to assume role with SAML: %w", err)
 	}
+
 	if res == nil {
 		return cloud.Credentials{}, errors.New("alibaba sts returned an empty response")
 	}
@@ -216,6 +231,7 @@ func toCredentials(body *stsclient.AssumeRoleWithSAMLResponseBody, region string
 		if err != nil {
 			return cloud.Credentials{}, err
 		}
+
 		out.Expiration = t
 	}
 

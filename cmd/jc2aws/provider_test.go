@@ -86,12 +86,15 @@ func TestResolveProvider(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("resolveProvider() error = %v, wantErr %v", err, tt.wantErr)
 			}
+
 			if tt.wantErr {
 				if !errors.Is(err, cloud.ErrUnknownProvider) {
 					t.Errorf("error %v does not wrap cloud.ErrUnknownProvider", err)
 				}
+
 				return
 			}
+
 			if got.Name() != tt.wantName {
 				t.Errorf("resolveProvider().Name() = %q, want %q", got.Name(), tt.wantName)
 			}
@@ -127,6 +130,7 @@ func TestLegacyCliProfileEnvVarStillBinds(t *testing.T) {
 			if !viper.IsSet(keyCLIProfile) {
 				t.Fatalf("%s did not make %q set", tt.envVar, keyCLIProfile)
 			}
+
 			// An account value must not win over an explicitly set env var.
 			acc := &config.Account{Name: "acct", CLIProfile: "from-account"}
 			if got := resolveString(keyCLIProfile, acc); got != tt.want {
@@ -156,6 +160,7 @@ func TestGetCredentialsRejectsNilProvider(t *testing.T) {
 	if err == nil {
 		t.Fatal("getCredentials() accepted a nil provider")
 	}
+
 	if !strings.Contains(err.Error(), "provider") {
 		t.Errorf("error %q does not mention the missing provider", err)
 	}
@@ -227,6 +232,7 @@ func TestGetCredentialsValidatesARNsBeforeAuthenticating(t *testing.T) {
 			if err == nil {
 				t.Fatal("getCredentials() accepted a malformed ARN")
 			}
+
 			if !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("error %q does not mention %q (did it reach the network first?)", err, tt.want)
 			}

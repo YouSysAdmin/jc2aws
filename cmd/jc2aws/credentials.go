@@ -16,19 +16,6 @@ import (
 	"github.com/yousysadmin/jc2aws/internal/totp"
 )
 
-// isOTPCode reports whether the value looks like a one-time code (exactly 6 ASCII digits).
-func isOTPCode(s string) bool {
-	if len(s) != 6 {
-		return false
-	}
-	for _, r := range s {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 // credentialRequest holds everything getCredentials needs. A struct keeps the
 // call sites readable and removes the risk of transposing the several
 // same-typed string parameters.
@@ -42,6 +29,21 @@ type credentialRequest struct {
 	RoleARN      string
 	Region       string
 	Duration     int
+}
+
+// isOTPCode reports whether the value looks like a one-time code (exactly 6 ASCII digits).
+func isOTPCode(s string) bool {
+	if len(s) != 6 {
+		return false
+	}
+
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+
+	return true
 }
 
 // getCredentials authenticates via JumpCloud and exchanges the resulting SAML
@@ -71,16 +73,18 @@ func getCredentials(ctx context.Context, req credentialRequest) (cloud.Credentia
 	if err := req.Provider.ValidateProviderARN(principalARN); err != nil {
 		return cloud.Credentials{}, err
 	}
+
 	if err := req.Provider.ValidateRoleARN(roleARN); err != nil {
 		return cloud.Credentials{}, err
 	}
 
-	// A value of exactly 6 digits is a one-time code; anything else is a TOTP secret.
+	// A value of exactly 6 digits is a one-time code. Anything else is a TOTP secret.
 	if mfa != "" && !isOTPCode(mfa) {
 		token, err := totp.GetToken(mfa)
 		if err != nil {
 			return cloud.Credentials{}, fmt.Errorf("failed to derive TOTP code from MFA secret: %w", err)
 		}
+
 		mfa = token
 	}
 
@@ -88,6 +92,7 @@ func getCredentials(ctx context.Context, req credentialRequest) (cloud.Credentia
 	if err != nil {
 		return cloud.Credentials{}, err
 	}
+
 	saml, err := jc.GetSaml(ctx)
 	if err != nil {
 		return cloud.Credentials{}, err
@@ -103,6 +108,7 @@ func getCredentials(ctx context.Context, req credentialRequest) (cloud.Credentia
 	if err != nil {
 		return cloud.Credentials{}, err
 	}
+
 	return cred, nil
 }
 
@@ -114,23 +120,30 @@ func writeSecretFile(path string, data []byte) error {
 	if err != nil {
 		return fmt.Errorf("failed to create temp file in %s: %w", dir, err)
 	}
+
 	tmpName := tmp.Name()
-	defer os.Remove(tmpName) // no-op after successful rename
+	defer func() { _ = os.Remove(tmpName) }() // no-op after successful rename
 
 	if err := tmp.Chmod(0600); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
+
 		return fmt.Errorf("failed to set permissions on %s: %w", tmpName, err)
 	}
+
 	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
+
 		return fmt.Errorf("failed to write %s: %w", tmpName, err)
 	}
+
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("failed to write %s: %w", tmpName, err)
 	}
+
 	if err := os.Rename(tmpName, path); err != nil {
 		return fmt.Errorf("failed to replace %s: %w", path, err)
 	}
+
 	return nil
 }
 
@@ -154,11 +167,13 @@ func outputCredentials(p cloud.Provider, cred cloud.Credentials, format, profile
 		if err != nil {
 			return fmt.Errorf("failed to prepare %s CLI files: %w", p.Info().DisplayName, err)
 		}
+
 		for _, f := range files {
 			dir := filepath.Dir(f.Path)
 			if err := os.MkdirAll(dir, 0700); err != nil {
 				return fmt.Errorf("failed to create directory %s: %w", dir, err)
 			}
+
 			if err := writeSecretFile(f.Path, f.Data); err != nil {
 				return fmt.Errorf("failed to write %s: %w", f.Path, err)
 			}
@@ -175,6 +190,7 @@ func outputCredentials(p cloud.Provider, cred cloud.Credentials, format, profile
 		if err != nil {
 			return fmt.Errorf("failed to prepare %s credentials: %w", p.Info().DisplayName, err)
 		}
+
 		if _, err := os.Stdout.Write(c); err != nil {
 			return err
 		}
@@ -208,6 +224,7 @@ func launchShell(p cloud.Provider, cred cloud.Credentials, scriptName string) er
 	} else {
 		cmd = exec.Command(curShell, "-i")
 	}
+
 	cmd.Env = append(sysEnv, env...)
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
@@ -217,7 +234,9 @@ func launchShell(p cloud.Provider, cred cloud.Credentials, scriptName string) er
 		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 			return fmt.Errorf("shell exited with status %d", exitErr.ExitCode())
 		}
+
 		return fmt.Errorf("failed to launch shell %s: %w", curShell, err)
 	}
+
 	return nil
 }

@@ -36,12 +36,14 @@ accounts:
 	if err != nil {
 		t.Fatalf("Failed to create temp file: %v", err)
 	}
-	defer os.Remove(tmpFile.Name())
+
+	defer func() { _ = os.Remove(tmpFile.Name()) }()
 
 	if _, err := tmpFile.WriteString(configData); err != nil {
 		t.Fatalf("Failed to write config data: %v", err)
 	}
-	tmpFile.Close()
+
+	_ = tmpFile.Close()
 
 	// Test loading config
 	config, err := NewConfig(tmpFile.Name())
@@ -89,9 +91,11 @@ accounts:
 	if devAccount.Name != "dev-account" {
 		t.Errorf("Expected account name 'dev-account', got '%s'", devAccount.Name)
 	}
+
 	if devAccount.Email != "dev@example.com" {
 		t.Errorf("Expected dev account email 'dev@example.com', got '%s'", devAccount.Email)
 	}
+
 	if devAccount.Password != "devpass123" {
 		t.Errorf("Expected dev account password 'devpass123', got '%s'", devAccount.Password)
 	}
@@ -101,9 +105,11 @@ accounts:
 	if prodAccount.Name != "prod-account" {
 		t.Errorf("Expected account name 'prod-account', got '%s'", prodAccount.Name)
 	}
+
 	if prodAccount.Email != "default@example.com" {
 		t.Errorf("Expected prod account email to use default, got '%s'", prodAccount.Email)
 	}
+
 	if prodAccount.Password != "defaultpass123" {
 		t.Errorf("Expected prod account password to use default, got '%s'", prodAccount.Password)
 	}
@@ -113,6 +119,7 @@ accounts:
 	if err != nil {
 		t.Fatalf("Failed to find account: %v", err)
 	}
+
 	if foundAccount.Name != "dev-account" {
 		t.Errorf("Expected found account name 'dev-account', got '%s'", foundAccount.Name)
 	}
@@ -142,12 +149,14 @@ accounts: []
 	if err != nil {
 		t.Fatalf("Failed to create temp file: %v", err)
 	}
-	defer os.Remove(tmpFile.Name())
+
+	defer func() { _ = os.Remove(tmpFile.Name()) }()
 
 	if _, err := tmpFile.WriteString(configData); err != nil {
 		t.Fatalf("Failed to write config data: %v", err)
 	}
-	tmpFile.Close()
+
+	_ = tmpFile.Close()
 
 	config, err := NewConfig(tmpFile.Name())
 	if err != nil {
@@ -173,12 +182,14 @@ accounts:
 	if err != nil {
 		t.Fatalf("Failed to create temp file: %v", err)
 	}
-	defer os.Remove(tmpFile.Name())
+
+	defer func() { _ = os.Remove(tmpFile.Name()) }()
 
 	if _, err := tmpFile.WriteString(configData); err != nil {
 		t.Fatalf("Failed to write config data: %v", err)
 	}
-	tmpFile.Close()
+
+	_ = tmpFile.Close()
 
 	_, err = NewConfig(tmpFile.Name())
 	if err == nil {
@@ -246,12 +257,14 @@ accounts:
 			if err != nil {
 				t.Fatalf("Failed to create temp file: %v", err)
 			}
-			defer os.Remove(tmpFile.Name())
+
+			defer func() { _ = os.Remove(tmpFile.Name()) }()
 
 			if _, err := tmpFile.WriteString(tt.yaml); err != nil {
 				t.Fatalf("Failed to write config data: %v", err)
 			}
-			tmpFile.Close()
+
+			_ = tmpFile.Close()
 
 			cfg, err := NewConfig(tmpFile.Name())
 			if err != nil {

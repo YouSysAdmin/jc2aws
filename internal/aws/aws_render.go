@@ -13,7 +13,7 @@ import (
 
 // renderCredentialsINI renders an ~/.aws/credentials file with profileName set
 // to the given credentials. When inputIniFile exists its other profiles are
-// loaded and preserved; the named profile is replaced in place.
+// loaded and preserved. The named profile is replaced in place.
 func renderCredentialsINI(profileName, inputIniFile string, cred cloud.Credentials) ([]byte, error) {
 	if profileName == "" {
 		profileName = DefaultAwsProfileName
@@ -30,6 +30,7 @@ func renderCredentialsINI(profileName, inputIniFile string, cred cloud.Credentia
 	if err != nil {
 		return nil, fmt.Errorf("failed to create profile section %q: %w", profileName, err)
 	}
+
 	section.Key("aws_access_key_id").SetValue(cred.AccessKeyID)
 	section.Key("aws_secret_access_key").SetValue(cred.SecretAccessKey)
 	section.Key("aws_session_token").SetValue(cred.SessionToken)
@@ -47,11 +48,12 @@ func renderCredentialsINI(profileName, inputIniFile string, cred cloud.Credentia
 
 // renderConfigINI renders an ~/.aws/config file with profileName set to the
 // credential region. When inputIniFile exists its other profiles are loaded and
-// preserved; the named profile is replaced in place.
+// preserved. The named profile is replaced in place.
 func renderConfigINI(profileName, inputIniFile string, cred cloud.Credentials) ([]byte, error) {
 	if profileName == "" {
 		profileName = DefaultAwsProfileName
 	}
+
 	if profileName != DefaultAwsProfileName {
 		profileName = "profile " + profileName
 	}
@@ -65,6 +67,7 @@ func renderConfigINI(profileName, inputIniFile string, cred cloud.Credentials) (
 	if err != nil {
 		return nil, fmt.Errorf("failed to create profile section %q: %w", profileName, err)
 	}
+
 	section.Key("region").SetValue(cred.Region)
 
 	var buf bytes.Buffer
@@ -85,6 +88,7 @@ func (*Provider) CLIFiles(homeDir, profileName string, cred cloud.Credentials) (
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare AWS credentials: %w", err)
 	}
+
 	confData, err := renderConfigINI(profileName, confPath, cred)
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare AWS config: %w", err)

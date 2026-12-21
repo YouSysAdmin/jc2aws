@@ -22,9 +22,11 @@ func truncateCell(s string, width int) string {
 	if width <= 0 {
 		return ""
 	}
+
 	if lipgloss.Width(s) <= width {
 		return s
 	}
+
 	if width == 1 {
 		return "…"
 	}
@@ -52,6 +54,7 @@ func (m selectModel) View() string {
 	} else {
 		header.WriteString(mutedStyle.Render("Type to filter...") + "\n")
 	}
+
 	header.WriteString("\n")
 
 	body := lipgloss.JoinHorizontal(lipgloss.Top, m.viewColumns(l), m.viewScrollbar(l))
@@ -81,6 +84,7 @@ func (m selectModel) hint(l selectLayout) string {
 	if l.cols > 1 {
 		return "↑/↓/←/→ navigate  enter select  type to filter  esc restart"
 	}
+
 	return "↑/↓ navigate  enter select  type to filter  esc restart"
 }
 
@@ -116,14 +120,17 @@ func (m selectModel) viewColumns(l selectLayout) string {
 			if r > 0 {
 				b.WriteString("\n")
 			}
+
 			// Column-major: down, then across.
 			if i := m.offset + gridIndex(r, c, l.rows); i < end {
 				b.WriteString(m.viewRow(i, l.cellWidth))
 			}
 		}
+
 		if c > 0 {
 			blocks = append(blocks, strings.Repeat(" ", selectColGap))
 		}
+
 		blocks = append(blocks, colStyle.Render(b.String()))
 	}
 
@@ -141,6 +148,7 @@ func (m selectModel) viewRow(i, width int) string {
 	if i == m.cursor {
 		return cursorStyle.Render("> ") + selectedItemStyle.Render(name)
 	}
+
 	return "  " + normalItemStyle.Render(name)
 }
 
@@ -163,6 +171,7 @@ func (m selectModel) viewScrollbar(l selectLayout) string {
 	if travel > 0 && maxOffset > 0 {
 		top = (m.offset*travel + maxOffset/2) / maxOffset
 	}
+
 	top = min(max(top, 0), travel)
 
 	var b strings.Builder
@@ -170,6 +179,7 @@ func (m selectModel) viewScrollbar(l selectLayout) string {
 		if r > 0 {
 			b.WriteString("\n")
 		}
+
 		b.WriteString(" ")
 		if r >= top && r < top+thumb {
 			b.WriteString(cursorStyle.Render(scrollThumb))
@@ -204,6 +214,7 @@ func (m selectModel) viewCounter(l selectLayout) string {
 	default:
 		s = ""
 	}
+
 	if s == "" {
 		return ""
 	}
@@ -220,6 +231,7 @@ func (m selectModel) viewDetails(width int, stacked bool) string {
 	if len(m.filtered) == 0 || m.cursor >= len(m.filtered) {
 		return ""
 	}
+
 	item := m.items[m.filtered[m.cursor]]
 	if item.description == "" && len(item.details) == 0 {
 		return ""
@@ -242,6 +254,7 @@ func (m selectModel) viewDetails(width int, stacked bool) string {
 		} else {
 			rendered = detailValueStyle.Width(valueWidth).Render(value)
 		}
+
 		// JoinHorizontal keeps a wrapped value hanging under itself rather than
 		// running back under the label.
 		b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top,
@@ -251,6 +264,7 @@ func (m selectModel) viewDetails(width int, stacked bool) string {
 	if item.description != "" {
 		writeRow("Description", item.description)
 	}
+
 	for _, d := range item.details {
 		writeRow(d.key, d.value)
 	}

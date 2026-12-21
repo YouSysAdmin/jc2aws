@@ -19,13 +19,13 @@ import (
 
 func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
 		// The early return below keeps the message away from the component
 		// delegation block, so the new size has to be pushed explicitly.
 		m.resizeComponents()
+
 		return m, nil
 
 	case updateCheckMsg:
@@ -34,18 +34,22 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// The banner arrives asynchronously and costs the component rows.
 			m.resizeComponents()
 		}
+
 		return m, nil
 
 	case tea.KeyMsg:
 		if msg.String() == "ctrl+c" {
 			m.quitting = true
+
 			return m, tea.Quit
 		}
+
 		// ESC restarts the wizard from any interactive step (not during fetch).
 		if msg.String() == "esc" {
 			switch m.compType {
 			case "select", "input", "choice", "await-key":
 				nm := m.restart()
+
 				return nm, nm.initCmd()
 			}
 		}
@@ -55,9 +59,12 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.credErr = msg.err
 			m.current = stepDone
 			m.initStep()
+
 			return m, nil
 		}
+
 		m.credResult = new(msg.cred)
+
 		// Write output immediately inside the TUI
 		return m, m.writeOutput()
 
@@ -66,11 +73,13 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.outputErr = msg.err
 		}
+
 		m.current = stepDone
 		m.initStep()
 		if m.done {
 			return m, tea.Quit
 		}
+
 		return m, nil
 	}
 
@@ -82,16 +91,20 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.selectComp, cmd = m.selectComp.Update(msg)
 		if item, ok := m.selectComp.Selected(); ok {
 			m.handleSelectResult(item)
+
 			return m, m.initCmd()
 		}
+
 		return m, cmd
 
 	case "input":
 		m.inputComp, cmd = m.inputComp.Update(msg)
 		if m.inputComp.IsSubmitted() {
 			m.handleInputResult(m.inputComp.Value())
+
 			return m, m.initCmd()
 		}
+
 		return m, cmd
 
 	case "choice":
@@ -99,18 +112,22 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.choiceComp.IsChosen() {
 			return m.handleChoiceResult()
 		}
+
 		return m, cmd
 
 	case "spinner":
 		m.spinner, cmd = m.spinner.Update(msg)
+
 		return m, cmd
 
 	case "await-key":
 		// Any non-esc keypress exits (esc is handled above as restart).
 		if _, ok := msg.(tea.KeyMsg); ok {
 			m.done = true
+
 			return m, tea.Quit
 		}
+
 		return m, nil
 	}
 
@@ -126,9 +143,11 @@ func (m tuiModel) handleChoiceResult() (tea.Model, tea.Cmd) {
 		case confirmChoiceConfirm:
 			m.current = stepFetching
 			m.compType = compSpinner
+
 			return m, tea.Batch(m.spinner.Tick, m.fetchCredentials())
 		case confirmChoiceRestart:
 			nm := m.restart()
+
 			return nm, nm.initCmd()
 		}
 
@@ -136,9 +155,11 @@ func (m tuiModel) handleChoiceResult() (tea.Model, tea.Cmd) {
 		switch idx {
 		case doneChoiceRunAgain:
 			nm := m.restart()
+
 			return nm, nm.initCmd()
 		case doneChoiceQuit:
 			m.done = true
+
 			return m, tea.Quit
 		}
 	}
@@ -153,6 +174,7 @@ func (m *tuiModel) handleSelectResult(item selectItem) {
 		if i := slices.IndexFunc(accounts, func(a config.Account) bool { return a.Name == item.name }); i >= 0 {
 			m.account = &accounts[i]
 		}
+
 		m.refreshProvider()
 		m.setStepValueWithSource(stepAccount, item.name, sourceInteractive)
 		m.preResolveSteps()
@@ -165,6 +187,7 @@ func (m *tuiModel) handleSelectResult(item selectItem) {
 				m.values[stepRole] = roles[i].Arn
 			}
 		}
+
 		m.setStepValueWithSource(stepRole, item.name, sourceInteractive)
 		m.advanceStep()
 
@@ -204,6 +227,7 @@ func (m *tuiModel) handleInputResult(val string) {
 		m.values[stepMFA] = val
 		m.setStepValueWithSource(stepMFA, "(set)", sourceInteractive)
 	}
+
 	m.advanceStep()
 }
 
@@ -217,6 +241,7 @@ func (m tuiModel) restart() tuiModel {
 	nm.resizeComponents()
 	// Preserve update check result across restarts.
 	nm.updateVersion = m.updateVersion
+
 	return nm
 }
 
@@ -242,6 +267,7 @@ func (m tuiModel) fetchCredentials() tea.Cmd {
 			Region:       region,
 			Duration:     duration,
 		})
+
 		return credentialResultMsg{cred: cred, err: err}
 	}
 }
@@ -252,18 +278,19 @@ func (m tuiModel) writeOutput() tea.Cmd {
 	profileName := cmp.Or(resolveString(keyCLIProfile, m.account), m.values[stepCLIProfile])
 
 	return func() tea.Msg {
-		switch {
-		case format == "shell":
-			// Shell launch happens after TUI exits; nothing to write now.
+		switch format {
+		case "shell":
+			// Shell launch happens after TUI exits. Nothing to write now.
 			return outputResultMsg{}
 
-		case format == "cli-stdout" || format == "env-stdout":
+		case "cli-stdout", "env-stdout":
 			// Always defer stdout output to post-TUI (real stdout).
 			return outputResultMsg{}
 
 		default:
 			// File-based formats (cli, env): write immediately.
 			err := outputCredentials(m.provider, *cred, format, profileName)
+
 			return outputResultMsg{err: err}
 		}
 	}
@@ -279,6 +306,7 @@ func checkForUpdate() tea.Cmd {
 		if result.Err != nil || result.LatestVersion == "" {
 			return updateCheckMsg{}
 		}
+
 		return updateCheckMsg{latestVersion: result.LatestVersion}
 	}
 }

@@ -16,6 +16,7 @@ import (
 
 func testCredentials() cloud.Credentials {
 	exp := time.Date(2026, 9, 15, 18, 4, 5, 0, time.UTC)
+
 	return cloud.Credentials{
 		Provider:        cloud.NameAlibaba,
 		AccessKeyID:     "STS.TEST",
@@ -34,6 +35,7 @@ func writeFile(t *testing.T, name, body string) string {
 	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
 		t.Fatalf("failed to write fixture: %v", err)
 	}
+
 	return path
 }
 
@@ -59,6 +61,7 @@ func decodeAliyun(t *testing.T, data []byte) (map[string]json.RawMessage, map[st
 		name, _ := entry["name"].(string)
 		byName[name] = entry
 	}
+
 	return doc, byName
 }
 
@@ -76,14 +79,16 @@ func TestToAliyunConfigCreatesNewFile(t *testing.T) {
 	if err := json.Unmarshal(doc["current"], &current); err != nil {
 		t.Fatalf("current is not a string: %v", err)
 	}
+
 	if current != "prod-ali" {
 		t.Errorf("current = %q, want %q", current, "prod-ali")
 	}
 
 	p, ok := profiles["prod-ali"]
 	if !ok {
-		t.Fatalf("profile prod-ali missing; got %v", profiles)
+		t.Fatalf("profile prod-ali missing, got %v", profiles)
 	}
+
 	want := map[string]any{
 		"name":              "prod-ali",
 		"mode":              aliyunStsMode,
@@ -99,19 +104,20 @@ func TestToAliyunConfigCreatesNewFile(t *testing.T) {
 			t.Errorf("profile[%q] = %v, want %v", k, p[k], v)
 		}
 	}
+
 	if p["sts_expiration"] != float64(testCredentials().Expiration.Unix()) {
 		t.Errorf("sts_expiration = %v, want %d", p["sts_expiration"], testCredentials().Expiration.Unix())
 	}
 
-	// The aliyun CLI writes tab-indented JSON; matching it avoids churning the
+	// The aliyun CLI writes tab-indented JSON. Matching it avoids churning the
 	// whole document on every login.
 	if !strings.Contains(string(data), "\n\t") {
 		t.Error("rendered config is not tab-indented")
 	}
 
-	// ToAliyunConfig renders; it must not write.
+	// ToAliyunConfig renders. It must not write.
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Errorf("ToAliyunConfig() created %s; rendering must be side-effect free", path)
+		t.Errorf("ToAliyunConfig() created %s, rendering must be side-effect free", path)
 	}
 }
 
@@ -139,6 +145,7 @@ func TestToAliyunConfigPreservesOtherProfilesByteForByte(t *testing.T) {
 			t.Errorf("profile %q was modified:\n before: %v\n  after: %v", name, before[name], after[name])
 		}
 	}
+
 	if _, ok := after["prod-ali"]; !ok {
 		t.Error("prod-ali was not appended")
 	}
@@ -148,6 +155,7 @@ func TestToAliyunConfigPreservesOtherProfilesByteForByte(t *testing.T) {
 	if err := json.Unmarshal(doc["current"], &current); err != nil {
 		t.Fatalf("current is not a string: %v", err)
 	}
+
 	if current != "work" {
 		t.Errorf("current = %q, want it left as %q", current, "work")
 	}
@@ -184,13 +192,16 @@ func TestToAliyunConfigUpdatesInPlaceKeepingUnknownKeys(t *testing.T) {
 	if p["mode"] != aliyunStsMode {
 		t.Errorf("mode = %v, want %v", p["mode"], aliyunStsMode)
 	}
+
 	if p["access_key_id"] != "STS.TEST" || p["region_id"] != "eu-central-1" {
 		t.Errorf("credentials were not refreshed: %v", p)
 	}
+
 	// A user's own display choice must not be reset.
 	if p["output_format"] != "table" {
 		t.Errorf("output_format = %v, want the user's %q to survive", p["output_format"], "table")
 	}
+
 	// Fields this tool knows nothing about must survive.
 	if p["cloud_sso_sign_in_url"] != "https://example.com" {
 		t.Errorf("unknown profile key was dropped: %v", p)
@@ -221,15 +232,18 @@ func TestToAliyunConfigEdgeCases(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("ToAliyunConfig() error = %v, wantErr %v", err, tt.wantErr)
 			}
+
 			if tt.wantErr {
 				// A corrupt file must be left untouched, not replaced.
 				onDisk, readErr := os.ReadFile(path)
 				if readErr != nil {
 					t.Fatalf("failed to re-read fixture: %v", readErr)
 				}
+
 				if string(onDisk) != tt.body {
 					t.Error("the original file was modified despite the error")
 				}
+
 				return
 			}
 
@@ -238,11 +252,13 @@ func TestToAliyunConfigEdgeCases(t *testing.T) {
 			if err := json.Unmarshal(doc["current"], &current); err != nil {
 				t.Fatalf("current is not a string: %v", err)
 			}
+
 			if current != tt.wantCurrent {
 				t.Errorf("current = %q, want %q", current, tt.wantCurrent)
 			}
+
 			if _, ok := profiles[tt.wantCurrent]; !ok {
-				t.Errorf("profile %q missing; got %v", tt.wantCurrent, profiles)
+				t.Errorf("profile %q missing, got %v", tt.wantCurrent, profiles)
 			}
 		})
 	}
@@ -331,6 +347,7 @@ access_key_id = OLD
 	if got := cfg.Section("other").Key("access_key_id").String(); got != "AK_OTHER" {
 		t.Errorf("other section was clobbered: access_key_id = %q", got)
 	}
+
 	if got := cfg.Section("prod-ali").Key("access_key_id").String(); got != "STS.TEST" {
 		t.Errorf("prod-ali was not refreshed: access_key_id = %q", got)
 	}
@@ -351,6 +368,7 @@ func TestToCredentialsFileDefaultsProfileName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("rendered credentials are not valid INI: %v", err)
 	}
+
 	if !cfg.HasSection(DefaultProfileName) {
 		t.Errorf("expected section %q, got %v", DefaultProfileName, cfg.SectionStrings())
 	}
@@ -363,6 +381,7 @@ func TestCLIFilesPathsAndOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CLIFiles() error = %v", err)
 	}
+
 	if len(files) != 2 {
 		t.Fatalf("CLIFiles() returned %d files, want 2", len(files))
 	}
@@ -383,6 +402,6 @@ func TestCLIFilesPathsAndOrder(t *testing.T) {
 	}
 
 	if _, err := os.Stat(filepath.Join(home, ".aliyun")); !os.IsNotExist(err) {
-		t.Error("CLIFiles() created directories; rendering must be side-effect free")
+		t.Error("CLIFiles() created directories, rendering must be side-effect free")
 	}
 }

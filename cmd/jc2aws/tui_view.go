@@ -10,6 +10,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+// doneErrorMaxRows caps a provider error on the done screen. STS errors are
+// unbounded, and the pane is clipped to the terminal, so an untrimmed one would
+// push the "Run again / Quit" menu off the bottom and look like a hang.
+const doneErrorMaxRows = 6
+
 // ---------------------------------------------------------------------------
 // View
 // ---------------------------------------------------------------------------
@@ -37,9 +42,6 @@ func (m tuiModel) viewSidebar() string {
 	var b strings.Builder
 
 	// Print Logo
-	//  ╦╔═╗╔═╗╔═╗╦ ╦╔═╗
-	//  ║║  ╔═╝╠═╣║║║╚═╗
-	//╚═╝╚═╝╚══╩ ╩╚╩╝╚═╝
 	b.WriteString(titleStyle.Render("    ╦╔═╗╔═╗╔═╗╦ ╦╔═╗\n    ║║  ╔═╝╠═╣║║║╚═╗\n  ╚═╝╚═╝╚══╩ ╩╚╩╝╚═╝") + "\n\n")
 
 	for _, s := range m.steps {
@@ -66,9 +68,10 @@ func (m tuiModel) viewSidebar() string {
 
 	// Status
 	b.WriteString("\n")
-	if m.current == stepFetching {
+	switch m.current {
+	case stepFetching:
 		b.WriteString("  " + m.spinner.View() + " Fetching...\n")
-	} else if m.current == stepDone {
+	case stepDone:
 		if m.credErr != nil {
 			b.WriteString("  " + errorStyle.Render("\u2717 Failed") + "\n")
 		} else if m.outputErr != nil {
@@ -93,9 +96,11 @@ func (m tuiModel) viewBanner() string {
 			"\u2191 Update available: v"+m.updateVersion+" \u2014 run: jc2aws --update",
 		) + "\n\n"
 	}
+
 	if m.notice != "" {
 		banner += warnStyle.Render("\u26a0 "+m.notice) + "\n\n"
 	}
+
 	return banner
 }
 
@@ -121,6 +126,7 @@ func (m *tuiModel) resizeComponents() {
 	if m.compType != compSelect {
 		return
 	}
+
 	width, height := m.contentBox()
 	m.selectComp = m.selectComp.WithSize(width, height)
 }
@@ -137,6 +143,7 @@ func (m tuiModel) viewContent() string {
 		if m.current == stepConfirm {
 			return banner + m.viewSummary() + "\n" + m.choiceComp.View()
 		}
+
 		// Done state: show result + summary + menu
 		return banner + m.viewDoneResult() + "\n" + m.viewSummary() + "\n" + m.choiceComp.View()
 	case "spinner":
@@ -183,10 +190,12 @@ func (m tuiModel) viewSummary() string {
 		if r.value == "" || r.value == "(n/a)" || r.value == "(no config)" {
 			continue
 		}
+
 		line := detailLabelStyle.Render(r.label+":") + " " + detailValueStyle.Render(r.value)
 		if r.source == sourcePreset {
 			line += " " + mutedStyle.Render("(config)")
 		}
+
 		b.WriteString(line + "\n")
 	}
 
@@ -194,11 +203,6 @@ func (m tuiModel) viewSummary() string {
 
 	return b.String()
 }
-
-// doneErrorMaxRows caps a provider error on the done screen. STS errors are
-// unbounded, and the pane is clipped to the terminal, so an untrimmed one would
-// push the "Run again / Quit" menu off the bottom and look like a hang.
-const doneErrorMaxRows = 6
 
 // trimError wraps err to width and cuts it to at most doneErrorMaxRows rows,
 // marking the cut so the reader knows there is more.
@@ -210,6 +214,7 @@ func (m tuiModel) trimError(err error) string {
 	if len(rows) <= doneErrorMaxRows {
 		return wrapped
 	}
+
 	return strings.Join(rows[:doneErrorMaxRows], "\n") + "\n" + mutedStyle.Render("  \u2026")
 }
 
@@ -218,16 +223,18 @@ func (m tuiModel) viewDoneResult() string {
 		return errorBannerStyle.Render("\u2717 Failed to obtain credentials") + "\n\n" +
 			m.trimError(m.credErr) + "\n"
 	}
+
 	if m.outputErr != nil {
 		return successBannerStyle.Render("\u2713 Credentials obtained") + "\n\n" +
 			errorBannerStyle.Render("\u26a0 Output error: ") + m.trimError(m.outputErr) + "\n"
 	}
+
 	if m.outputDone {
 		format := m.resolveOutputFormat()
 		var details strings.Builder
 
-		switch {
-		case format == "shell":
+		switch format {
+		case "shell":
 			details.WriteString(successBannerStyle.Render("\u2713 Credentials obtained \u2014 shell will launch on exit") + "\n\n")
 		default:
 			details.WriteString(successBannerStyle.Render("\u2713 Credentials saved successfully") + "\n\n")
@@ -238,8 +245,10 @@ func (m tuiModel) viewDoneResult() string {
 		if m.credResult.Expiration != nil {
 			details.WriteString(detailLabelStyle.Render("Expires:") + " " + highlightStyle.Render(m.credResult.Expiration.Local().Format("15:04:05 MST")) + "\n")
 		}
+
 		return details.String()
 	}
+
 	return ""
 }
 
@@ -260,6 +269,7 @@ func (m tuiModel) accountInfoText() string {
 			exp.Format("2006-01-02 15:04:05 MST"),
 			time.Until(exp).Round(time.Second)))
 	}
+
 	return b.String()
 }
 
@@ -268,6 +278,7 @@ func writeKV(b *strings.Builder, label, value string) {
 	if value == "" || value == "(n/a)" || value == "(no config)" {
 		return
 	}
+
 	fmt.Fprintf(b, "  %-8s %s\n", label+":", value)
 }
 
@@ -275,6 +286,7 @@ func (m tuiModel) stepDisplay(id stepID) string {
 	if i := slices.IndexFunc(m.steps, func(s stepMeta) bool { return s.id == id }); i >= 0 {
 		return m.steps[i].value
 	}
+
 	return ""
 }
 
@@ -282,6 +294,7 @@ func (m tuiModel) stepSource(id stepID) string {
 	if i := slices.IndexFunc(m.steps, func(s stepMeta) bool { return s.id == id }); i >= 0 {
 		return m.steps[i].source
 	}
+
 	return ""
 }
 
@@ -293,5 +306,6 @@ func truncateARN(s string) string {
 	if r := []rune(s); len(r) > 30 {
 		return "..." + string(r[len(r)-27:])
 	}
+
 	return s
 }

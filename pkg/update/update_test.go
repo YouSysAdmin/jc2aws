@@ -107,6 +107,7 @@ func TestParseVersion(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("parseVersion(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
 			}
+
 			if err == nil {
 				if maj != tt.wantMaj || min != tt.wantMin || pat != tt.wantPat {
 					t.Errorf("parseVersion(%q) = (%d, %d, %d), want (%d, %d, %d)",
@@ -187,7 +188,7 @@ func TestFindAssetURL(t *testing.T) {
 
 func TestCheckLatestVersion_NewerAvailable(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(Release{TagName: "v4.0.0"})
+		_ = json.NewEncoder(w).Encode(Release{TagName: "v4.0.0"})
 	}))
 	defer srv.Close()
 
@@ -199,6 +200,7 @@ func TestCheckLatestVersion_NewerAvailable(t *testing.T) {
 	if result.Err != nil {
 		t.Fatalf("unexpected error: %v", result.Err)
 	}
+
 	if result.LatestVersion != "4.0.0" {
 		t.Errorf("LatestVersion = %q, want %q", result.LatestVersion, "4.0.0")
 	}
@@ -206,7 +208,7 @@ func TestCheckLatestVersion_NewerAvailable(t *testing.T) {
 
 func TestCheckLatestVersion_UpToDate(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(Release{TagName: "v3.0.1"})
+		_ = json.NewEncoder(w).Encode(Release{TagName: "v3.0.1"})
 	}))
 	defer srv.Close()
 
@@ -214,6 +216,7 @@ func TestCheckLatestVersion_UpToDate(t *testing.T) {
 	if result.Err != nil {
 		t.Fatalf("unexpected error: %v", result.Err)
 	}
+
 	if result.LatestVersion != "" {
 		t.Errorf("LatestVersion = %q, want empty (up to date)", result.LatestVersion)
 	}
@@ -224,6 +227,7 @@ func TestCheckLatestVersion_DevBuild(t *testing.T) {
 	if result.Err != nil {
 		t.Fatalf("unexpected error: %v", result.Err)
 	}
+
 	if result.LatestVersion != "" {
 		t.Errorf("LatestVersion = %q, want empty for dev build", result.LatestVersion)
 	}
@@ -264,7 +268,7 @@ func checkLatestVersionFromURL(apiURL, currentVersion string) CheckResult {
 	return CheckResult{CurrentVersion: currentVersion}
 }
 
-// overrideReleaseAPIURL and restoreReleaseAPIURL are no-ops; the test uses
+// overrideReleaseAPIURL and restoreReleaseAPIURL are no-ops. The test uses
 // checkLatestVersionFromURL instead of the real CheckLatestVersion.
 func overrideReleaseAPIURL(_ string) {}
 func restoreReleaseAPIURL(_ string)  {}
@@ -277,7 +281,7 @@ func TestVerifyChecksum(t *testing.T) {
 	// Create a temp archive file with known content
 	content := []byte("test binary content for checksum verification")
 	archivePath := writeTempFile(t, content)
-	defer os.Remove(archivePath)
+	defer func() { _ = os.Remove(archivePath) }()
 
 	// Compute the real SHA256
 	h := sha256.Sum256(content)
@@ -289,7 +293,7 @@ func TestVerifyChecksum(t *testing.T) {
 	)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, checksumFileContent)
+		_, _ = fmt.Fprint(w, checksumFileContent)
 	}))
 	defer srv.Close()
 
@@ -313,12 +317,13 @@ func TestVerifyChecksum(t *testing.T) {
 
 	t.Run("tampered file", func(t *testing.T) {
 		tampered := writeTempFile(t, []byte("tampered content"))
-		defer os.Remove(tampered)
+		defer func() { _ = os.Remove(tampered) }()
 
 		err := verifyChecksum(t.Context(), assets, tampered, "jc2aws_v3.0.1_linux_amd64.tar.gz")
 		if err == nil {
 			t.Fatal("expected checksum mismatch error, got nil")
 		}
+
 		if !strings.Contains(err.Error(), "checksum mismatch") {
 			t.Errorf("error = %q, want it to contain 'checksum mismatch'", err.Error())
 		}
@@ -339,13 +344,14 @@ func TestVerifyChecksum(t *testing.T) {
 func TestExtractTarGz(t *testing.T) {
 	binaryContent := []byte("#!/bin/sh\necho hello\n")
 	archivePath := createTestTarGz(t, "jc2aws", binaryContent)
-	defer os.Remove(archivePath)
+	defer func() { _ = os.Remove(archivePath) }()
 
 	t.Run("extract existing binary", func(t *testing.T) {
 		data, err := extractTarGz(archivePath, "jc2aws")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
+
 		if !bytes.Equal(data, binaryContent) {
 			t.Errorf("extracted content = %q, want %q", data, binaryContent)
 		}
@@ -366,13 +372,14 @@ func TestExtractTarGz(t *testing.T) {
 func TestExtractZip(t *testing.T) {
 	binaryContent := []byte("MZ fake windows binary")
 	archivePath := createTestZip(t, "jc2aws.exe", binaryContent)
-	defer os.Remove(archivePath)
+	defer func() { _ = os.Remove(archivePath) }()
 
 	t.Run("extract existing binary", func(t *testing.T) {
 		data, err := extractZip(archivePath, "jc2aws.exe")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
+
 		if !bytes.Equal(data, binaryContent) {
 			t.Errorf("extracted content = %q, want %q", data, binaryContent)
 		}
@@ -398,6 +405,7 @@ func TestParseChecksumFile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
+
 		if got != "aabbccdd" {
 			t.Errorf("got %q, want %q", got, "aabbccdd")
 		}
@@ -434,6 +442,7 @@ func TestAtomicReplace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to read replaced binary: %v", err)
 	}
+
 	if !bytes.Equal(got, newContent) {
 		t.Errorf("replaced content = %q, want %q", got, newContent)
 	}
@@ -449,6 +458,7 @@ func TestAtomicReplace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to stat replaced binary: %v", err)
 	}
+
 	if info.Mode().Perm() != 0755 {
 		t.Errorf("permissions = %o, want 0755", info.Mode().Perm())
 	}
@@ -501,13 +511,13 @@ func TestDownloadAndReplace(t *testing.T) {
 				{Name: "checksums.sha256", BrowserDownloadURL: ""},
 			},
 		}
-		json.NewEncoder(w).Encode(rel)
+		_ = json.NewEncoder(w).Encode(rel)
 	})
 	mux.HandleFunc("/download/archive", func(w http.ResponseWriter, r *http.Request) {
-		w.Write(archiveData)
+		_, _ = w.Write(archiveData)
 	})
 	mux.HandleFunc("/download/checksums", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, checksumLine)
+		_, _ = fmt.Fprint(w, checksumLine)
 	})
 
 	srv := httptest.NewServer(mux)
@@ -522,7 +532,7 @@ func TestDownloadAndReplace(t *testing.T) {
 				{Name: "checksums.sha256", BrowserDownloadURL: srv.URL + "/download/checksums"},
 			},
 		}
-		json.NewEncoder(w).Encode(rel)
+		_ = json.NewEncoder(w).Encode(rel)
 	})
 
 	// Test: up-to-date
@@ -532,6 +542,7 @@ func TestDownloadAndReplace(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
+
 		if !strings.Contains(buf.String(), "Already up to date") {
 			t.Errorf("output = %q, want to contain 'Already up to date'", buf.String())
 		}
@@ -560,6 +571,7 @@ func TestDownloadAndReplace(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to read replaced binary: %v", err)
 		}
+
 		if !bytes.Equal(got, fakeBinary) {
 			t.Errorf("binary content = %q, want %q", got, fakeBinary)
 		}
@@ -582,6 +594,7 @@ func TestDownloadAndReplace(t *testing.T) {
 		if !strings.Contains(output, "development build") {
 			t.Errorf("output = %q, want to contain 'development build'", output)
 		}
+
 		if !strings.Contains(output, "Updated to v4.0.0") {
 			t.Errorf("output = %q, want to contain 'Updated to v4.0.0'", output)
 		}
@@ -590,7 +603,7 @@ func TestDownloadAndReplace(t *testing.T) {
 
 // downloadAndReplaceFromURL is a test helper that uses a custom API URL.
 func downloadAndReplaceFromURL(apiURL, currentVersion string, w io.Writer) error {
-	fmt.Fprintln(w, "Checking for latest version...")
+	_, _ = fmt.Fprintln(w, "Checking for latest version...")
 
 	rel, err := fetchRelease(context.Background(), apiURL)
 	if err != nil {
@@ -600,9 +613,10 @@ func downloadAndReplaceFromURL(apiURL, currentVersion string, w io.Writer) error
 	latest := stripV(rel.TagName)
 
 	if currentVersion == "" {
-		fmt.Fprintln(w, "Warning: development build, current version unknown")
+		_, _ = fmt.Fprintln(w, "Warning: development build, current version unknown")
 	} else if CompareVersions(currentVersion, latest) >= 0 {
-		fmt.Fprintf(w, "Already up to date (v%s)\n", currentVersion)
+		_, _ = fmt.Fprintf(w, "Already up to date (v%s)\n", currentVersion)
+
 		return nil
 	}
 
@@ -612,15 +626,16 @@ func downloadAndReplaceFromURL(apiURL, currentVersion string, w io.Writer) error
 		return fmt.Errorf("no release asset found for %s/%s (expected %s)", runtime.GOOS, runtime.GOARCH, assetName)
 	}
 
-	fmt.Fprintf(w, "Downloading jc2aws v%s for %s/%s...\n", latest, runtime.GOOS, runtime.GOARCH)
+	_, _ = fmt.Fprintf(w, "Downloading jc2aws v%s for %s/%s...\n", latest, runtime.GOOS, runtime.GOARCH)
 
 	archivePath, err := downloadFile(context.Background(), assetURL)
 	if err != nil {
 		return fmt.Errorf("failed to download release: %w", err)
 	}
-	defer os.Remove(archivePath)
 
-	fmt.Fprintln(w, "Verifying checksum...")
+	defer func() { _ = os.Remove(archivePath) }()
+
+	_, _ = fmt.Fprintln(w, "Verifying checksum...")
 
 	if err := verifyChecksum(context.Background(), rel.Assets, archivePath, assetName); err != nil {
 		return fmt.Errorf("checksum verification failed: %w", err)
@@ -641,16 +656,16 @@ func downloadAndReplaceFromURL(apiURL, currentVersion string, w io.Writer) error
 		return fmt.Errorf("failed to determine executable path: %w", err)
 	}
 
-	fmt.Fprintf(w, "Replacing %s...\n", exePath)
+	_, _ = fmt.Fprintf(w, "Replacing %s...\n", exePath)
 
 	if err := atomicReplace(exePath, binData); err != nil {
 		return fmt.Errorf("failed to replace binary: %w", err)
 	}
 
 	if currentVersion == "" {
-		fmt.Fprintf(w, "Updated to v%s\n", latest)
+		_, _ = fmt.Fprintf(w, "Updated to v%s\n", latest)
 	} else {
-		fmt.Fprintf(w, "Updated successfully: v%s -> v%s\n", currentVersion, latest)
+		_, _ = fmt.Fprintf(w, "Updated successfully: v%s -> v%s\n", currentVersion, latest)
 	}
 
 	return nil
@@ -666,18 +681,22 @@ func writeTempFile(t *testing.T, content []byte) string {
 	if err != nil {
 		t.Fatalf("failed to create temp file: %v", err)
 	}
+
 	if _, err := f.Write(content); err != nil {
-		f.Close()
-		os.Remove(f.Name())
+		_ = f.Close()
+		_ = os.Remove(f.Name())
 		t.Fatalf("failed to write temp file: %v", err)
 	}
-	f.Close()
+
+	_ = f.Close()
+
 	return f.Name()
 }
 
 func createTestTarGz(t *testing.T, name string, content []byte) string {
 	t.Helper()
 	data := createTestTarGzBytes(t, name, content)
+
 	return writeTempFile(t, data)
 }
 
@@ -695,18 +714,21 @@ func createTestTarGzBytes(t *testing.T, name string, content []byte) []byte {
 	if err := tw.WriteHeader(hdr); err != nil {
 		t.Fatalf("failed to write tar header: %v", err)
 	}
+
 	if _, err := tw.Write(content); err != nil {
 		t.Fatalf("failed to write tar content: %v", err)
 	}
 
-	tw.Close()
-	gw.Close()
+	_ = tw.Close()
+	_ = gw.Close()
+
 	return buf.Bytes()
 }
 
 func createTestZip(t *testing.T, name string, content []byte) string {
 	t.Helper()
 	data := createTestZipBytes(t, name, content)
+
 	return writeTempFile(t, data)
 }
 
@@ -719,10 +741,12 @@ func createTestZipBytes(t *testing.T, name string, content []byte) []byte {
 	if err != nil {
 		t.Fatalf("failed to create zip entry: %v", err)
 	}
+
 	if _, err := fw.Write(content); err != nil {
 		t.Fatalf("failed to write zip content: %v", err)
 	}
 
-	zw.Close()
+	_ = zw.Close()
+
 	return buf.Bytes()
 }

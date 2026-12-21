@@ -17,6 +17,20 @@ const (
 	testRegion      = "eu-central-1"
 )
 
+const successBody = `{
+  "RequestId": "6894B13B-6D71-4EF5-88FA-F32781734A7E",
+  "Credentials": {
+    "AccessKeyId": "STS.NUgYrLnoC37mZZCNnAbez",
+    "AccessKeySecret": "CVwjCkNzTMupZ8NbTCxCBRq3K16jtcWFTJAyBEv2",
+    "SecurityToken": "CAESrAIIARKAAShl40jpa8T1mjSCpS",
+    "Expiration": "2015-04-09T11:52:19Z"
+  },
+  "AssumedRoleUser": {
+    "AssumedRoleId": "33157794895460****",
+    "Arn": "acs:ram::1250000000000000:role/admin/alice"
+  }
+}`
+
 // newTestProvider returns a Provider pointed at an httptest server running h.
 func newTestProvider(t *testing.T, h http.HandlerFunc) *Provider {
 	t.Helper()
@@ -39,20 +53,6 @@ func testInput() cloud.SAMLInput {
 	}
 }
 
-const successBody = `{
-  "RequestId": "6894B13B-6D71-4EF5-88FA-F32781734A7E",
-  "Credentials": {
-    "AccessKeyId": "STS.NUgYrLnoC37mZZCNnAbez",
-    "AccessKeySecret": "CVwjCkNzTMupZ8NbTCxCBRq3K16jtcWFTJAyBEv2",
-    "SecurityToken": "CAESrAIIARKAAShl40jpa8T1mjSCpS",
-    "Expiration": "2015-04-09T11:52:19Z"
-  },
-  "AssumedRoleUser": {
-    "AssumedRoleId": "33157794895460****",
-    "Arn": "acs:ram::1250000000000000:role/admin/alice"
-  }
-}`
-
 func TestAssumeRoleWithSAMLSuccess(t *testing.T) {
 	var got struct {
 		action, version, roleARN, providerARN, assertion, duration string
@@ -63,11 +63,13 @@ func TestAssumeRoleWithSAMLSuccess(t *testing.T) {
 		if err := r.ParseForm(); err != nil {
 			t.Errorf("failed to parse request: %v", err)
 		}
+
 		// Parameters may arrive in the query string or the form body.
 		param := func(name string) string {
 			if v := r.URL.Query().Get(name); v != "" {
 				return v
 			}
+
 			return r.PostFormValue(name)
 		}
 		got.action = param("Action")
@@ -91,18 +93,23 @@ func TestAssumeRoleWithSAMLSuccess(t *testing.T) {
 	if got.action != "AssumeRoleWithSAML" {
 		t.Errorf("Action = %q, want %q", got.action, "AssumeRoleWithSAML")
 	}
+
 	if got.version != "2015-04-01" {
 		t.Errorf("Version = %q, want %q", got.version, "2015-04-01")
 	}
+
 	if got.roleARN != testRoleARN {
 		t.Errorf("RoleArn = %q, want %q", got.roleARN, testRoleARN)
 	}
+
 	if got.providerARN != testProviderARN {
 		t.Errorf("SAMLProviderArn = %q, want %q", got.providerARN, testProviderARN)
 	}
+
 	if got.assertion != "YmFzZTY0LXNhbWw=" {
 		t.Errorf("SAMLAssertion = %q", got.assertion)
 	}
+
 	if got.duration != "3600" {
 		t.Errorf("DurationSeconds = %q, want %q", got.duration, "3600")
 	}
@@ -110,30 +117,37 @@ func TestAssumeRoleWithSAMLSuccess(t *testing.T) {
 	// The whole design rests on this API being anonymous: if the SDK ever
 	// starts signing the request we would need real credentials to call it.
 	if got.signature != "" {
-		t.Errorf("request carried Signature=%q; AssumeRoleWithSAML must be anonymous", got.signature)
+		t.Errorf("request carried Signature=%q, AssumeRoleWithSAML must be anonymous", got.signature)
 	}
+
 	if got.accessKeyID != "" {
-		t.Errorf("request carried AccessKeyId=%q; AssumeRoleWithSAML must be anonymous", got.accessKeyID)
+		t.Errorf("request carried AccessKeyId=%q, AssumeRoleWithSAML must be anonymous", got.accessKeyID)
 	}
 
 	if cred.Provider != cloud.NameAlibaba {
 		t.Errorf("Provider = %q, want %q", cred.Provider, cloud.NameAlibaba)
 	}
+
 	if cred.AccessKeyID != "STS.NUgYrLnoC37mZZCNnAbez" {
 		t.Errorf("AccessKeyID = %q", cred.AccessKeyID)
 	}
+
 	if cred.SecretAccessKey != "CVwjCkNzTMupZ8NbTCxCBRq3K16jtcWFTJAyBEv2" {
 		t.Errorf("SecretAccessKey = %q", cred.SecretAccessKey)
 	}
+
 	if cred.SessionToken != "CAESrAIIARKAAShl40jpa8T1mjSCpS" {
 		t.Errorf("SessionToken = %q", cred.SessionToken)
 	}
+
 	if cred.Region != testRegion {
 		t.Errorf("Region = %q, want %q", cred.Region, testRegion)
 	}
+
 	if cred.Expiration == nil {
 		t.Fatal("Expiration is nil, want the parsed response value")
 	}
+
 	if got, want := cred.Expiration.UTC().Format(expirationLayout), "2015-04-09T11:52:19Z"; got != want {
 		t.Errorf("Expiration = %q, want %q", got, want)
 	}
@@ -186,12 +200,14 @@ func TestAssumeRoleWithSAMLServerErrors(t *testing.T) {
 			if err == nil {
 				t.Fatal("AssumeRoleWithSAML() succeeded, want an error")
 			}
+
 			for _, want := range tt.wantInText {
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("error %q does not mention %q", err, want)
 				}
 			}
-			// The SDK default is a single attempt; a retry storm here would
+
+			// The SDK default is a single attempt. A retry storm here would
 			// turn a transient STS failure into several MFA-bearing requests.
 			if n := hits.Load(); n != 1 {
 				t.Errorf("server was hit %d times, want exactly 1", n)
@@ -240,6 +256,7 @@ func TestAssumeRoleWithSAMLValidatesBeforeDialing(t *testing.T) {
 			if err == nil {
 				t.Fatal("AssumeRoleWithSAML() accepted invalid input")
 			}
+
 			if !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("error %q does not mention %q", err, tt.want)
 			}

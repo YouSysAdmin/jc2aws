@@ -1,3 +1,4 @@
+// Package totp generates RFC 6238 time-based one-time passwords.
 package totp
 
 import (
@@ -10,14 +11,14 @@ import (
 	"time"
 )
 
-// GetToken
-// Generate token from input MFA Secret key
+// GetToken generates the current TOTP code from an MFA secret key.
 func GetToken(secretKey string) (string, error) {
 	now := time.Now().UTC().Unix()
 	code, err := generateTOTP(secretKey, now)
 	if err != nil {
 		return "", err
 	}
+
 	// Zero-pad to always return 6 digits
 	return fmt.Sprintf("%06d", code), nil
 }
@@ -30,20 +31,22 @@ func normalizeSecret(secretKey string) string {
 		case ' ', '\t', '\n', '\r', '-', '=':
 			return -1
 		}
+
 		return r
 	}, secretKey)
+
 	return strings.ToUpper(secretKey)
 }
 
 // generateTOTP function
 func generateTOTP(secretKey string, timestamp int64) (uint32, error) {
-
 	// The base32 encoded secret key string is decoded to a byte slice
 	base32Decoder := base32.StdEncoding.WithPadding(base32.NoPadding)
 	secretKey = normalizeSecret(secretKey)
 	if secretKey == "" {
 		return 0, fmt.Errorf("empty MFA secret")
 	}
+
 	secretBytes, err := base32Decoder.DecodeString(secretKey) // decode
 	if err != nil {
 		return 0, fmt.Errorf("invalid base32 secret: %w", err)

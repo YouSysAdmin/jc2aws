@@ -53,6 +53,7 @@ const (
 	keyAccount      = "account"
 	keyOutputFormat = "output-format"
 	keyCLIProfile   = "cli-profile-name"
+
 	// keyAwsCliProfile is the deprecated spelling of keyCLIProfile.
 	keyAwsCliProfile = "aws-cli-profile-name"
 	keyNoUpdateCheck = "no-update-check"
@@ -62,6 +63,9 @@ const (
 	keyConfig        = "config"
 	keyTUIDoneAction = "tui-done-action"
 )
+
+// defaultDuration default credential duration in seconds.
+const defaultDuration = 3600
 
 // ---------------------------------------------------------------------------
 // Account-aware value resolution
@@ -75,9 +79,11 @@ func resolveString(key string, acc *config.Account) string {
 	if viper.IsSet(key) {
 		return viper.GetString(key)
 	}
+
 	if acc == nil {
 		return ""
 	}
+
 	switch key {
 	case keyEmail:
 		return acc.Email
@@ -95,13 +101,12 @@ func resolveString(key string, acc *config.Account) string {
 		if acc.CLIProfile != "" {
 			return acc.CLIProfile
 		}
+
 		return acc.Name
 	}
+
 	return ""
 }
-
-// defaultDuration default credential duration in seconds.
-const defaultDuration = 3600
 
 // resolveDuration returns the duration from user provided via flags if set, otherwise
 // falls back to the account's duration if set, then the default.
@@ -109,9 +114,11 @@ func resolveDuration(acc *config.Account) int {
 	if viper.IsSet(keyDuration) {
 		return viper.GetInt(keyDuration)
 	}
+
 	if acc != nil && acc.Duration != 0 {
 		return acc.Duration
 	}
+
 	return defaultDuration
 }
 
@@ -135,6 +142,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error: failed to determine home directory: %v\n", err)
 		os.Exit(1)
 	}
+
 	cfg.configFilePath = filepath.Join(homeDir, config.DefaultConfigFileName)
 
 	// Viper setup
@@ -148,11 +156,13 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error: failed to bind env var for %s: %v\n", keyRegion, err)
 		os.Exit(1)
 	}
+
 	if err := viper.BindEnv(keyConfig, "J2A_CONFIG"); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: failed to bind env var for %s: %v\n", keyConfig, err)
 		os.Exit(1)
 	}
-	// The flag was renamed from --aws-cli-profile-name; without this the old
+
+	// The flag was renamed from --aws-cli-profile-name. Without this the old
 	// env var would silently stop being honoured, because AutomaticEnv derives
 	// J2A_AWS_CLI_PROFILE_NAME from the deprecated key name alone.
 	if err := viper.BindEnv(keyCLIProfile, "J2A_CLI_PROFILE_NAME", "J2A_AWS_CLI_PROFILE_NAME"); err != nil {
@@ -175,10 +185,13 @@ func main() {
 			if err != nil {
 				if errors.Is(err, os.ErrNotExist) {
 					fmt.Fprintf(os.Stderr, "Warning: Config file %s not found\n", cfg.configFilePath)
+
 					return nil
 				}
+
 				return fmt.Errorf("failed to load config file %s: %w", cfg.configFilePath, err)
 			}
+
 			cfg.config = cfgFile
 
 			// NOTE: Do NOT use `viper.SetDefault` for `output-format` and `duration`.
@@ -192,18 +205,23 @@ func main() {
 			if cfgFile.DefaultEmail != "" && !viper.IsSet(keyEmail) {
 				viper.Set(keyEmail, cfgFile.DefaultEmail)
 			}
+
 			if cfgFile.DefaultPassword != "" && !viper.IsSet(keyPassword) {
 				viper.Set(keyPassword, cfgFile.DefaultPassword)
 			}
+
 			if cfgFile.DefaultMFATokenSecret != "" && !viper.IsSet(keyMFA) {
 				viper.Set(keyMFA, cfgFile.DefaultMFATokenSecret)
 			}
+
 			if cfgFile.NoUpdateCheck && !viper.IsSet(keyNoUpdateCheck) {
 				viper.Set(keyNoUpdateCheck, true)
 			}
+
 			if cfgFile.DefaultFormat != "" && !viper.IsSet(keyOutputFormat) {
 				viper.Set(keyOutputFormat, cfgFile.DefaultFormat)
 			}
+
 			if cfgFile.TUIDoneAction != "" && !viper.IsSet(keyTUIDoneAction) {
 				viper.Set(keyTUIDoneAction, cfgFile.TUIDoneAction)
 			}
@@ -251,6 +269,7 @@ func main() {
 			if cfg.interactive {
 				return runInteractive(cfg)
 			}
+
 			return runHeadless(cfg)
 		},
 	}
@@ -312,12 +331,12 @@ func runInteractive(cfg *appConfig) error {
 		return nil
 	}
 
-	// ctrl+c abort — exit immediately, no shell, no error
+	// ctrl+c abort - exit immediately, no shell, no error
 	if fm.quitting {
 		return nil
 	}
 
-	// Credential error — report it
+	// Credential error - report it
 	if fm.credErr != nil {
 		return fmt.Errorf("credential error: %w", fm.credErr)
 	}
@@ -343,12 +362,14 @@ func runInteractive(cfg *appConfig) error {
 	// Shell: summary to stderr (stdout belongs to the subshell), then launch.
 	if format == "shell" {
 		fmt.Fprint(os.Stderr, summary)
+
 		return launchShell(fm.provider, *fm.credResult, cfg.shellScript)
 	}
 
 	// File-based formats (cli, env): files were already written inside the TUI.
 	// Just print the summary. stdout is free.
-	fmt.Fprint(os.Stdout, summary)
+	_, _ = fmt.Fprint(os.Stdout, summary)
+
 	return nil
 }
 
@@ -363,10 +384,12 @@ func runHeadless(cfg *appConfig) error {
 		if len(cfg.config.Accounts) == 0 {
 			return fmt.Errorf("--account flag can't be used without any pre-configured account")
 		}
+
 		found, err := cfg.config.FindAccountByName(accountName)
 		if err != nil {
 			return fmt.Errorf("failed to resolve --account: %w", err)
 		}
+
 		acc = &found
 	}
 
@@ -395,10 +418,12 @@ func runHeadless(cfg *appConfig) error {
 			if acc == nil {
 				return fmt.Errorf("--role-name requires --account to look the role up in")
 			}
+
 			role, err := acc.FindRoleByName(roleName)
 			if err != nil {
 				return fmt.Errorf("failed to resolve --role-name in account %q: %w", accountName, err)
 			}
+
 			roleARN = role.Arn
 		}
 	}
@@ -427,9 +452,10 @@ func runHeadless(cfg *appConfig) error {
 	if err := validators.Get(validators.KeyOutputFormat)(format); err != nil {
 		return err
 	}
+
 	if err := validators.ProviderAware(validators.KeyRegion, prov)(region); err != nil {
-		// The built-in region list can lag behind the provider; warn instead of blocking.
-		fmt.Fprintf(os.Stderr, "Warning: region %q is not in the known %s region list; proceeding anyway\n",
+		// The built-in region list can lag behind the provider. Warn instead of blocking.
+		fmt.Fprintf(os.Stderr, "Warning: region %q is not in the known %s region list, proceeding anyway\n",
 			region, prov.Info().DisplayName)
 	}
 

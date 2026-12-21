@@ -8,6 +8,11 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+// validationError is a simple error type for testing.
+type validationError struct{ msg string }
+
+func (e *validationError) Error() string { return e.msg }
+
 // ---------------------------------------------------------------------------
 // selectModel tests
 // ---------------------------------------------------------------------------
@@ -23,15 +28,19 @@ func TestNewSelectModel(t *testing.T) {
 	if m.label != "Pick one:" {
 		t.Errorf("expected label 'Pick one:', got %q", m.label)
 	}
+
 	if len(m.items) != 3 {
 		t.Errorf("expected 3 items, got %d", len(m.items))
 	}
+
 	if len(m.filtered) != 3 {
 		t.Errorf("expected 3 filtered indices, got %d", len(m.filtered))
 	}
+
 	if m.cursor != 0 {
 		t.Errorf("expected cursor at 0, got %d", m.cursor)
 	}
+
 	if m.chosen != -1 {
 		t.Errorf("expected chosen -1, got %d", m.chosen)
 	}
@@ -94,6 +103,7 @@ func TestSelectModelFilter(t *testing.T) {
 	if m.filter != "us" {
 		t.Errorf("expected filter 'us', got %q", m.filter)
 	}
+
 	if len(m.filtered) != 2 {
 		t.Errorf("expected 2 filtered items for 'us', got %d", len(m.filtered))
 	}
@@ -109,6 +119,7 @@ func TestSelectModelFilter(t *testing.T) {
 	if m.filter != "" {
 		t.Errorf("expected empty filter, got %q", m.filter)
 	}
+
 	if len(m.filtered) != 4 {
 		t.Errorf("expected all 4 items after clearing filter, got %d", len(m.filtered))
 	}
@@ -128,6 +139,7 @@ func TestSelectModelEnterSelection(t *testing.T) {
 	if !ok {
 		t.Fatal("expected a selection after enter")
 	}
+
 	if item.name != "two" {
 		t.Errorf("expected 'two', got %q", item.name)
 	}
@@ -151,9 +163,11 @@ func TestSelectModelView(t *testing.T) {
 	if !strings.Contains(v, "Pick:") {
 		t.Error("view should contain the label")
 	}
+
 	if !strings.Contains(v, "alpha") {
 		t.Error("view should contain item name")
 	}
+
 	if !strings.Contains(v, "first item") {
 		t.Error("view should contain item description in details")
 	}
@@ -172,7 +186,7 @@ func TestSelectModelFilterCursorClamp(t *testing.T) {
 		t.Fatalf("expected cursor at 2, got %d", m.cursor)
 	}
 
-	// Filter to just "alpha" — cursor should clamp to 0
+	// Filter to just "alpha" - cursor should clamp to 0
 	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}})
 	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}})
 
@@ -191,9 +205,11 @@ func TestNewInputModel(t *testing.T) {
 	if m.label != "Email" {
 		t.Errorf("expected label 'Email', got %q", m.label)
 	}
+
 	if m.input.EchoMode == textinput.EchoPassword {
 		t.Error("expected unmasked input")
 	}
+
 	if m.submitted {
 		t.Error("expected submitted=false initially")
 	}
@@ -221,6 +237,7 @@ func TestInputModelSubmitNoValidator(t *testing.T) {
 	if !m.IsSubmitted() {
 		t.Error("expected submitted=true after enter")
 	}
+
 	if m.Value() != "hello" {
 		t.Errorf("expected 'hello', got %q", m.Value())
 	}
@@ -231,6 +248,7 @@ func TestInputModelSubmitWithValidatorFail(t *testing.T) {
 		if len(s) < 5 {
 			return &validationError{"too short"}
 		}
+
 		return nil
 	}
 	m := newInputModel("Input", false, validator)
@@ -240,12 +258,13 @@ func TestInputModelSubmitWithValidatorFail(t *testing.T) {
 		m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
 	}
 
-	// Try submit — should fail
+	// Try submit - should fail
 	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
 	if m.IsSubmitted() {
 		t.Error("expected submitted=false when validation fails")
 	}
+
 	if m.err == "" {
 		t.Error("expected error message to be set")
 	}
@@ -256,6 +275,7 @@ func TestInputModelSubmitWithValidatorPass(t *testing.T) {
 		if len(s) < 3 {
 			return &validationError{"too short"}
 		}
+
 		return nil
 	}
 	m := newInputModel("Input", false, validator)
@@ -286,27 +306,23 @@ func TestInputModelErrorClearsOnTyping(t *testing.T) {
 		if s == "" {
 			return &validationError{"required"}
 		}
+
 		return nil
 	}
 	m := newInputModel("Field", false, validator)
 
-	// Submit empty — should set error
+	// Submit empty - should set error
 	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if m.err == "" {
 		t.Fatal("expected error after submitting empty")
 	}
 
-	// Type a character — error should clear
+	// Type a character - error should clear
 	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}})
 	if m.err != "" {
 		t.Error("expected error to clear after typing")
 	}
 }
-
-// validationError is a simple error type for testing.
-type validationError struct{ msg string }
-
-func (e *validationError) Error() string { return e.msg }
 
 // ---------------------------------------------------------------------------
 // choiceModel tests
@@ -318,15 +334,19 @@ func TestNewChoiceModel(t *testing.T) {
 	if m.title != "What next?" {
 		t.Errorf("expected title 'What next?', got %q", m.title)
 	}
+
 	if len(m.choices) != 2 {
 		t.Errorf("expected 2 choices, got %d", len(m.choices))
 	}
+
 	if m.cursor != 0 {
 		t.Errorf("expected cursor 0, got %d", m.cursor)
 	}
+
 	if m.IsChosen() {
 		t.Error("expected IsChosen()=false initially")
 	}
+
 	if m.ChosenIndex() != -1 {
 		t.Errorf("expected ChosenIndex()=-1, got %d", m.ChosenIndex())
 	}
@@ -379,6 +399,7 @@ func TestChoiceModelSelection(t *testing.T) {
 	if !m.IsChosen() {
 		t.Error("expected IsChosen()=true after enter")
 	}
+
 	if m.ChosenIndex() != 1 {
 		t.Errorf("expected ChosenIndex()=1, got %d", m.ChosenIndex())
 	}
@@ -391,9 +412,11 @@ func TestChoiceModelView(t *testing.T) {
 	if !strings.Contains(v, "What next?") {
 		t.Error("view should contain the title")
 	}
+
 	if !strings.Contains(v, "Run again") {
 		t.Error("view should contain first choice")
 	}
+
 	if !strings.Contains(v, "Quit") {
 		t.Error("view should contain second choice")
 	}

@@ -37,10 +37,10 @@ const (
 // Provider implements cloud.Provider for Amazon Web Services.
 type Provider struct{}
 
+var _ cloud.Provider = (*Provider)(nil)
+
 // New returns the AWS cloud provider.
 func New() *Provider { return &Provider{} }
-
-var _ cloud.Provider = (*Provider)(nil)
 
 // Name returns the canonical provider name "aws".
 func (*Provider) Name() string { return cloud.NameAWS }
@@ -69,6 +69,7 @@ func (*Provider) ValidateRoleARN(s string) error {
 	if _, err := arn.Parse(s); err != nil {
 		return fmt.Errorf("invalid role arn: %w", err)
 	}
+
 	return nil
 }
 
@@ -78,6 +79,7 @@ func (*Provider) ValidateProviderARN(s string) error {
 	if _, err := arn.Parse(s); err != nil {
 		return fmt.Errorf("invalid principal arn: %w", err)
 	}
+
 	return nil
 }
 
@@ -86,6 +88,7 @@ func (p *Provider) ValidateRegion(s string) error {
 	if !slices.Contains(RegionsList, s) {
 		return fmt.Errorf("invalid region %q for AWS", s)
 	}
+
 	return nil
 }
 

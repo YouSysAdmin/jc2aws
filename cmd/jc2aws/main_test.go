@@ -95,7 +95,7 @@ func TestResolveString_CLIProfileFallsBackToName(t *testing.T) {
 
 func TestResolveString_ViperDefaultCountsAsSet(t *testing.T) {
 	resetViper()
-	// viper.Set (NOT SetDefault) for config-file defaults — makes IsSet true,
+	// viper.Set (NOT SetDefault) for config-file defaults - makes IsSet true,
 	// so Viper value wins over account defaults (correct behavior).
 	viper.Set(keyEmail, "default@example.com")
 
@@ -172,6 +172,7 @@ func TestAppConfigDefaults(t *testing.T) {
 	if cfg.interactive {
 		t.Error("interactive should be false by default")
 	}
+
 	if cfg.update {
 		t.Error("update should be false by default")
 	}

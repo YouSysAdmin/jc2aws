@@ -25,14 +25,17 @@ var ErrRoleNotFound = errors.New("role not found")
 type Account struct {
 	Name        string
 	Description string
-	// Provider is the canonical cloud provider name; never empty after decoding.
+
+	// Provider is the canonical cloud provider name. Never empty after decoding.
 	Provider string
+
 	// CLIProfile overrides the vendor CLI profile name, which otherwise
 	// defaults to Name at the point of use.
 	CLIProfile string
 	Email      string
 	Password   string
 	MFASecret  string
+
 	// PrincipalARN is the SAML identity provider ARN.
 	PrincipalARN string
 	Roles        []Role
@@ -44,10 +47,6 @@ type Account struct {
 	// decoding, surfaced through Warnings.
 	deprecations []string
 }
-
-// Warnings returns non-fatal configuration problems noticed while decoding this
-// account, such as a deprecated key or a neutral key shadowing its aws_ alias.
-func (a *Account) Warnings() []string { return a.deprecations }
 
 // Role store information about an assumable role.
 type Role struct {
@@ -80,9 +79,14 @@ type accountYAML struct {
 	AWSPrincipalARN string   `yaml:"aws_principal_arn"`
 	AWSRoles        []Role   `yaml:"aws_role_arns"`
 	AWSRegions      []string `yaml:"aws_regions"`
+
 	// Deprecated: use session_duration instead. Will be removed in a future release.
 	SessionTimeout int `yaml:"session_timeout"`
 }
+
+// Warnings returns non-fatal configuration problems noticed while decoding this
+// account, such as a deprecated key or a neutral key shadowing its aws_ alias.
+func (a *Account) Warnings() []string { return a.deprecations }
 
 // UnmarshalYAML decodes an account, accepting both the provider-neutral keys
 // (provider, principal_arn, role_arns, regions, cli_profile) and the deprecated
@@ -109,11 +113,12 @@ func (a *Account) UnmarshalYAML(value *yaml.Node) error {
 		Duration:     cmp.Or(raw.Duration, raw.SessionTimeout),
 	}
 
-	// cmp.Or does not work on slices; pick explicitly.
+	// cmp.Or does not work on slices. Pick explicitly.
 	a.Roles = raw.Roles
 	if len(a.Roles) == 0 {
 		a.Roles = raw.AWSRoles
 	}
+
 	a.Regions = raw.Regions
 	if len(a.Regions) == 0 {
 		a.Regions = raw.AWSRegions
@@ -132,22 +137,24 @@ func (raw accountYAML) deprecationWarnings(name string) []string {
 	both := func(neutral, legacy, neutralKey, legacyKey string) {
 		if neutral != "" && legacy != "" {
 			warnings = append(warnings, fmt.Sprintf(
-				"account %q sets both %s and %s; %s wins", name, neutralKey, legacyKey, neutralKey))
+				"account %q sets both %s and %s, %s wins", name, neutralKey, legacyKey, neutralKey))
 		}
 	}
 	both(raw.CLIProfile, raw.AWSCLIProfile, "cli_profile", "aws_cli_profile")
 	both(raw.PrincipalARN, raw.AWSPrincipalARN, "principal_arn", "aws_principal_arn")
 	if len(raw.Roles) > 0 && len(raw.AWSRoles) > 0 {
 		warnings = append(warnings, fmt.Sprintf(
-			"account %q sets both role_arns and aws_role_arns; role_arns wins", name))
+			"account %q sets both role_arns and aws_role_arns, role_arns wins", name))
 	}
+
 	if len(raw.Regions) > 0 && len(raw.AWSRegions) > 0 {
 		warnings = append(warnings, fmt.Sprintf(
-			"account %q sets both regions and aws_regions; regions wins", name))
+			"account %q sets both regions and aws_regions, regions wins", name))
 	}
+
 	if raw.SessionTimeout != 0 {
 		warnings = append(warnings, fmt.Sprintf(
-			"account %q uses deprecated session_timeout; rename it to session_duration", name))
+			"account %q uses deprecated session_timeout, rename it to session_duration", name))
 	}
 
 	// aws_-prefixed keys on a non-AWS account are almost certainly a mistake.
@@ -156,7 +163,7 @@ func (raw accountYAML) deprecationWarnings(name string) []string {
 			len(raw.AWSRoles) > 0 || len(raw.AWSRegions) > 0
 		if usesLegacy {
 			warnings = append(warnings, fmt.Sprintf(
-				"account %q has provider %q but uses aws_-prefixed keys; prefer the neutral keys",
+				"account %q has provider %q but uses aws_-prefixed keys, prefer the neutral keys",
 				name, cloud.Normalize(raw.Provider)))
 		}
 	}
@@ -170,5 +177,6 @@ func (a *Account) FindRoleByName(name string) (role Role, err error) {
 	if idx < 0 {
 		return role, fmt.Errorf("%w: %s", ErrRoleNotFound, name)
 	}
+
 	return a.Roles[idx], nil
 }

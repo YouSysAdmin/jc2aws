@@ -18,6 +18,7 @@ func writeConfig(t *testing.T, body string) string {
 	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
 		t.Fatalf("failed to write test config: %v", err)
 	}
+
 	return path
 }
 
@@ -44,18 +45,23 @@ accounts:
 	if a.Provider != cloud.NameAlibaba {
 		t.Errorf("Provider = %q, want %q", a.Provider, cloud.NameAlibaba)
 	}
+
 	if a.CLIProfile != "ali" {
 		t.Errorf("CLIProfile = %q, want %q", a.CLIProfile, "ali")
 	}
+
 	if a.PrincipalARN != "acs:ram::1250000000000000:saml-provider/jumpcloud" {
 		t.Errorf("PrincipalARN = %q", a.PrincipalARN)
 	}
+
 	if len(a.Roles) != 1 || a.Roles[0].Name != "admin" {
 		t.Errorf("Roles = %+v", a.Roles)
 	}
+
 	if !slices.Equal(a.Regions, []string{"eu-central-1"}) {
 		t.Errorf("Regions = %v", a.Regions)
 	}
+
 	if a.Duration != 3600 {
 		t.Errorf("Duration = %d, want 3600", a.Duration)
 	}
@@ -84,18 +90,23 @@ accounts:
 	if a.Provider != cloud.NameAWS {
 		t.Errorf("Provider = %q, want %q (missing provider must default to aws)", a.Provider, cloud.NameAWS)
 	}
+
 	if a.CLIProfile != "prod" {
 		t.Errorf("CLIProfile = %q, want %q", a.CLIProfile, "prod")
 	}
+
 	if a.PrincipalARN != "arn:aws:iam::000000000000:saml-provider/jumpcloud" {
 		t.Errorf("PrincipalARN = %q", a.PrincipalARN)
 	}
+
 	if len(a.Roles) != 1 || a.Roles[0].Arn != "arn:aws:iam::000000000000:role/jumpcloud-admin" {
 		t.Errorf("Roles = %+v", a.Roles)
 	}
+
 	if !slices.Equal(a.Regions, []string{"us-east-1", "ca-central-1"}) {
 		t.Errorf("Regions = %v", a.Regions)
 	}
+
 	if a.Duration != 43200 {
 		t.Errorf("Duration = %d, want 43200 (session_timeout must migrate)", a.Duration)
 	}
@@ -128,21 +139,25 @@ accounts:
 	if a.CLIProfile != "neutral" {
 		t.Errorf("CLIProfile = %q, want %q", a.CLIProfile, "neutral")
 	}
+
 	if !strings.HasSuffix(a.PrincipalARN, "/neutral") {
 		t.Errorf("PrincipalARN = %q, want the neutral key to win", a.PrincipalARN)
 	}
+
 	if len(a.Roles) != 1 || a.Roles[0].Name != "neutral-role" {
 		t.Errorf("Roles = %+v, want the neutral key to win", a.Roles)
 	}
+
 	if !slices.Equal(a.Regions, []string{"eu-west-1"}) {
 		t.Errorf("Regions = %v, want the neutral key to win", a.Regions)
 	}
+
 	if a.Duration != 1800 {
 		t.Errorf("Duration = %d, want session_duration to win over session_timeout", a.Duration)
 	}
 
 	if len(a.Warnings()) == 0 {
-		t.Error("Warnings() is empty; setting both spellings should warn")
+		t.Error("Warnings() is empty, setting both spellings should warn")
 	}
 }
 
@@ -163,6 +178,7 @@ func TestUnmarshalProviderNormalization(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewConfig() error = %v", err)
 			}
+
 			if got := cfg.Accounts[0].Provider; got != tt.want {
 				t.Errorf("Provider = %q, want %q", got, tt.want)
 			}
@@ -173,8 +189,9 @@ func TestUnmarshalProviderNormalization(t *testing.T) {
 func TestNewConfigRejectsUnknownProvider(t *testing.T) {
 	_, err := NewConfig(writeConfig(t, "accounts:\n  - name: a\n    provider: gcp\n"))
 	if err == nil {
-		t.Fatal("NewConfig() accepted an unknown provider; it must fail loudly")
+		t.Fatal("NewConfig() accepted an unknown provider, it must fail loudly")
 	}
+
 	if !strings.Contains(err.Error(), "gcp") {
 		t.Errorf("error %q does not name the offending provider", err)
 	}
@@ -212,6 +229,7 @@ func TestFindRoleByName(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("FindRoleByName(%q) error = %v, wantErr %v", tt.lookup, err, tt.wantErr)
 			}
+
 			if !tt.wantErr && got.Arn != tt.wantArn {
 				t.Errorf("FindRoleByName(%q).Arn = %q, want %q", tt.lookup, got.Arn, tt.wantArn)
 			}

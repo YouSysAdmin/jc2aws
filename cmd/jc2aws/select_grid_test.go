@@ -15,6 +15,7 @@ func newTestSelect(t *testing.T, n, width, height int) selectModel {
 	for i := range n {
 		items = append(items, selectItem{name: fmt.Sprintf("item-%02d", i)})
 	}
+
 	return newSelectModel("Select:", items).WithSize(width, height)
 }
 
@@ -45,7 +46,9 @@ func key(m selectModel, name string) selectModel {
 	default:
 		k = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(name)}
 	}
+
 	m, _ = m.Update(k)
+
 	return m
 }
 
@@ -59,27 +62,35 @@ func assertSelectInvariants(t *testing.T, m selectModel, context string) {
 	if l.rows < 1 || l.cols < 1 {
 		t.Errorf("%s: rows=%d cols=%d, both must be >= 1", context, l.rows, l.cols)
 	}
+
 	if m.cursor < 0 {
 		t.Errorf("%s: cursor %d is negative", context, m.cursor)
 	}
+
 	if n == 0 {
 		if m.cursor != 0 || m.offset != 0 {
 			t.Errorf("%s: empty list must have cursor=0 offset=0, got %d/%d", context, m.cursor, m.offset)
 		}
+
 		return
 	}
+
 	if m.cursor >= n {
 		t.Errorf("%s: cursor %d out of range for %d items", context, m.cursor, n)
 	}
+
 	if m.offset < 0 {
 		t.Errorf("%s: offset %d is negative", context, m.offset)
 	}
+
 	if m.offset%l.scrollUnit != 0 {
 		t.Errorf("%s: offset %d is not a multiple of the scroll unit %d", context, m.offset, l.scrollUnit)
 	}
+
 	if m.cursor < m.offset || m.cursor >= m.offset+l.capacity {
 		t.Errorf("%s: cursor %d outside window [%d, %d)", context, m.cursor, m.offset, m.offset+l.capacity)
 	}
+
 	if m.chosen != -1 && (m.chosen < 0 || m.chosen >= len(m.items)) {
 		t.Errorf("%s: chosen %d out of range", context, m.chosen)
 	}
@@ -162,6 +173,7 @@ func TestAlignUpDown(t *testing.T) {
 			if got := alignDown(tt.v, tt.unit); got != tt.wantDown {
 				t.Errorf("alignDown(%d, %d) = %d, want %d", tt.v, tt.unit, got, tt.wantDown)
 			}
+
 			if got := alignUp(tt.v, tt.unit); got != tt.wantUp {
 				t.Errorf("alignUp(%d, %d) = %d, want %d", tt.v, tt.unit, got, tt.wantUp)
 			}
@@ -178,6 +190,7 @@ func TestLayoutRowsGrowWithHeight(t *testing.T) {
 	if tall.rows <= short.rows {
 		t.Errorf("rows did not grow with height: %d rows at h=24, %d at h=60", short.rows, tall.rows)
 	}
+
 	if short.rows < selectMinRows {
 		t.Errorf("rows %d fell below the floor %d", short.rows, selectMinRows)
 	}
@@ -211,6 +224,7 @@ func TestLayoutLongNamesCapColumns(t *testing.T) {
 	for i := range 40 {
 		items = append(items, selectItem{name: fmt.Sprintf("spotlight-prod-china-%02d", i)})
 	}
+
 	m := newSelectModel("Select:", items).WithSize(30, 20)
 
 	if l := m.layout(); l.cols != 1 {
@@ -234,6 +248,7 @@ func TestSelectModelGridNavigation(t *testing.T) {
 	if l.cols < 2 {
 		t.Fatalf("fixture must be multi-column, got cols=%d rows=%d", l.cols, l.rows)
 	}
+
 	rows := l.rows
 
 	tests := []struct {
@@ -263,6 +278,7 @@ func TestSelectModelGridNavigation(t *testing.T) {
 				m = key(m, k)
 				assertSelectInvariants(t, m, tt.name)
 			}
+
 			if m.cursor != tt.want {
 				t.Errorf("cursor = %d, want %d (rows=%d)", m.cursor, tt.want, rows)
 			}
@@ -284,6 +300,7 @@ func TestSelectModelRightLandsOnShortLastColumn(t *testing.T) {
 	if m.cursor < 0 {
 		t.Skip("fixture geometry leaves no previous column")
 	}
+
 	m = m.clampScroll()
 
 	before := m.cursor
@@ -291,9 +308,11 @@ func TestSelectModelRightLandsOnShortLastColumn(t *testing.T) {
 	if m.cursor <= before {
 		t.Errorf("right did not advance: %d -> %d", before, m.cursor)
 	}
+
 	if m.cursor > last {
 		t.Errorf("right overshot the last item: %d > %d", m.cursor, last)
 	}
+
 	assertSelectInvariants(t, m, "ragged right")
 }
 
@@ -309,6 +328,7 @@ func TestSelectModelSingleColumnNavigationUnchanged(t *testing.T) {
 	if m.cursor != 2 {
 		t.Errorf("cursor = %d, want 2", m.cursor)
 	}
+
 	for _, k := range []string{"left", "right"} {
 		before := m.cursor
 		if m = key(m, k); m.cursor != before {
@@ -330,6 +350,7 @@ func TestSelectModelChosenUnaffectedByScroll(t *testing.T) {
 	if !ok {
 		t.Fatal("Selected() returned nothing after enter")
 	}
+
 	if want := "item-39"; item.name != want {
 		t.Errorf("Selected() = %q, want %q (offset=%d cursor=%d)", item.name, want, m.offset, m.cursor)
 	}
@@ -374,9 +395,11 @@ func TestSelectModelFilterResetsOffset(t *testing.T) {
 	if m.offset != 0 {
 		t.Errorf("offset = %d, want 0 after filtering", m.offset)
 	}
+
 	if m.cursor >= len(m.filtered) {
 		t.Errorf("cursor %d out of range for %d matches", m.cursor, len(m.filtered))
 	}
+
 	assertSelectInvariants(t, m, "after filter")
 }
 
@@ -390,6 +413,7 @@ func TestSelectModelResizeKeepsCursor(t *testing.T) {
 		if m.cursor != want {
 			t.Errorf("resize to %dx%d moved the cursor: %d, want %d", size[0], size[1], m.cursor, want)
 		}
+
 		assertSelectInvariants(t, m, fmt.Sprintf("resized to %dx%d", size[0], size[1]))
 	}
 }
@@ -401,6 +425,7 @@ func TestSelectModelZeroSizeDoesNotPanic(t *testing.T) {
 			m = key(m, k)
 			assertSelectInvariants(t, m, fmt.Sprintf("%dx%d after %s", size[0], size[1], k))
 		}
+
 		if m.View() == "" {
 			t.Errorf("View() at %dx%d rendered nothing", size[0], size[1])
 		}
@@ -412,8 +437,10 @@ func TestSelectModelEmptyListIsSafe(t *testing.T) {
 	for _, k := range []string{"down", "up", "left", "right", "end", "enter"} {
 		m = key(m, k)
 	}
+
 	if _, ok := m.Selected(); ok {
 		t.Error("Selected() returned an item from an empty list")
 	}
+
 	assertSelectInvariants(t, m, "empty")
 }

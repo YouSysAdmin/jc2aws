@@ -33,7 +33,7 @@ func TestProviderRegionsIsACopy(t *testing.T) {
 
 	got[0] = "mutated"
 	if RegionsList[0] == "mutated" {
-		t.Error("Regions() handed out the package-level slice; a caller can corrupt it")
+		t.Error("Regions() handed out the package-level slice, a caller can corrupt it")
 	}
 }
 
@@ -49,6 +49,7 @@ func TestRegionsListIsNotTheAWSList(t *testing.T) {
 				break
 			}
 		}
+
 		if !found {
 			t.Errorf("RegionsList is missing Alibaba-specific region %q", region)
 		}
@@ -116,7 +117,7 @@ func TestParseExpiration(t *testing.T) {
 			input: "2015-04-09T11:52:19Z",
 			want:  time.Date(2015, 4, 9, 11, 52, 19, 0, time.UTC),
 		},
-		// The service documents UTC only; accepting offsets would hide a
+		// The service documents UTC only. Accepting offsets would hide a
 		// contract change instead of surfacing it.
 		{name: "offset form", input: "2015-04-09T11:52:19+08:00", wantErr: true},
 		{name: "no timezone", input: "2015-04-09T11:52:19", wantErr: true},
@@ -130,9 +131,11 @@ func TestParseExpiration(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("ParseExpiration(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
 			}
+
 			if tt.wantErr {
 				return
 			}
+
 			if !got.Equal(tt.want) {
 				t.Errorf("ParseExpiration(%q) = %v, want %v", tt.input, got, tt.want)
 			}
@@ -229,6 +232,7 @@ func TestToCredentials(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("toCredentials() error = %v, wantErr %v", err, tt.wantErr)
 			}
+
 			if tt.wantErr {
 				return
 			}
@@ -264,6 +268,7 @@ func TestWithEndpoint(t *testing.T) {
 			if p.endpoint != tt.wantEndpoint {
 				t.Errorf("endpoint = %q, want %q", p.endpoint, tt.wantEndpoint)
 			}
+
 			if p.protocol != tt.wantProtocol {
 				t.Errorf("protocol = %q, want %q", p.protocol, tt.wantProtocol)
 			}
@@ -276,6 +281,6 @@ func TestNewLeavesEndpointUnsetByDefault(t *testing.T) {
 	// pinning the legacy global alias.
 	p := New()
 	if p.endpoint != "" || p.protocol != "" {
-		t.Errorf("New() pinned endpoint %q protocol %q; both must be empty", p.endpoint, p.protocol)
+		t.Errorf("New() pinned endpoint %q protocol %q, both must be empty", p.endpoint, p.protocol)
 	}
 }

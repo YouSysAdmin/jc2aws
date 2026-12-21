@@ -112,6 +112,7 @@ func TestNewWithConfig(t *testing.T) {
 			result, err := NewWithConfig(tt.config)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("NewWithConfig() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 
@@ -119,6 +120,7 @@ func TestNewWithConfig(t *testing.T) {
 				if result.MaxRequestTimeout == 0 {
 					t.Error("Expected default MaxRequestTimeout to be set")
 				}
+
 				if result.MaxConnectionTimeout == 0 {
 					t.Error("Expected default MaxConnectionTimeout to be set")
 				}
@@ -218,6 +220,7 @@ func TestAuthResponseParsing(t *testing.T) {
 
 			if (err != nil) != tt.wantErr {
 				t.Errorf("json.Unmarshal() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 
@@ -267,6 +270,7 @@ func TestXSRFResponseParsing(t *testing.T) {
 
 			if (err != nil) != tt.wantErr {
 				t.Errorf("json.Unmarshal() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 

@@ -38,6 +38,7 @@ func ParseRoleARN(s string) (RoleARN, error) {
 	if m == nil {
 		return RoleARN{}, fmt.Errorf("%w %q: want acs:ram::<account_id>:role/<role_name>", ErrInvalidRoleARN, s)
 	}
+
 	return RoleARN{AccountID: m[1], Name: m[2]}, nil
 }
 
@@ -48,5 +49,6 @@ func ParseSAMLProviderARN(s string) (SAMLProviderARN, error) {
 		return SAMLProviderARN{}, fmt.Errorf("%w %q: want acs:ram::<account_id>:saml-provider/<provider_name>",
 			ErrInvalidSAMLProviderARN, s)
 	}
+
 	return SAMLProviderARN{AccountID: m[1], Name: m[2]}, nil
 }

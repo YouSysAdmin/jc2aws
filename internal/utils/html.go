@@ -16,7 +16,8 @@ func GetHTMLInputValue(response *http.Response, inputName string) (result string
 	if response == nil || response.Body == nil {
 		return "", errors.New("nil HTTP response")
 	}
-	defer response.Body.Close()
+
+	defer func() { _ = response.Body.Close() }()
 
 	doc, err := goquery.NewDocumentFromReader(response.Body)
 	if err != nil {
@@ -30,12 +31,15 @@ func GetHTMLInputValue(response *http.Response, inputName string) (result string
 	doc.Find("input").EachWithBreak(func(_ int, s *goquery.Selection) bool {
 		if name, _ := s.Attr("name"); name == inputName {
 			value, found = s.Attr("value")
+
 			return false
 		}
+
 		return true
 	})
 	if !found {
 		return "", fmt.Errorf("input name %s not found", inputName)
 	}
+
 	return value, nil
 }

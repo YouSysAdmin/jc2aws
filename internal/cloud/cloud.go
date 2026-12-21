@@ -20,6 +20,7 @@ import (
 const (
 	// NameAWS identifies Amazon Web Services.
 	NameAWS = "aws"
+
 	// NameAlibaba identifies Alibaba Cloud.
 	NameAlibaba = "alibaba"
 )
@@ -30,30 +31,6 @@ const DefaultName = NameAWS
 // ErrUnknownProvider is returned for a provider name that is not supported.
 var ErrUnknownProvider = errors.New("unknown cloud provider")
 
-// Names returns the supported provider names in a stable order.
-//
-// It is a pure string helper that does not instantiate providers, so packages
-// which only need to validate a config value can call it without pulling in any
-// vendor SDK.
-func Names() []string {
-	return []string{NameAWS, NameAlibaba}
-}
-
-// Normalize canonicalizes a provider name: it trims surrounding space,
-// lowercases the result, and maps the empty string to DefaultName.
-func Normalize(name string) string {
-	name = strings.ToLower(strings.TrimSpace(name))
-	if name == "" {
-		return DefaultName
-	}
-	return name
-}
-
-// IsKnown reports whether Normalize(name) is a supported provider.
-func IsKnown(name string) bool {
-	return slices.Contains(Names(), Normalize(name))
-}
-
 // SAMLInput carries everything needed to exchange a SAML assertion for
 // temporary credentials. Field names are vendor-neutral.
 type SAMLInput struct {
@@ -61,12 +38,16 @@ type SAMLInput struct {
 	// cloud vendor: the IAM SAML provider ("principal") ARN on AWS, the RAM
 	// SAML provider ARN on Alibaba Cloud.
 	ProviderARN string
+
 	// RoleARN is the role to assume.
 	RoleARN string
+
 	// SAMLAssertion is the opaque base64 SAMLResponse returned by JumpCloud.
 	SAMLAssertion string
+
 	// Region is the vendor region the credentials are scoped to.
 	Region string
+
 	// DurationSeconds is the requested credential lifetime.
 	DurationSeconds int32
 }
@@ -84,12 +65,16 @@ type Credentials struct {
 
 	// AccessKeyID is the temporary access key identifier.
 	AccessKeyID string
+
 	// SecretAccessKey is the temporary secret key.
 	SecretAccessKey string
+
 	// SessionToken is the temporary session or security token.
 	SessionToken string
+
 	// Region is the region the credentials were requested for.
 	Region string
+
 	// Expiration is nil when the provider did not report one.
 	Expiration *time.Time
 }
@@ -97,12 +82,13 @@ type Credentials struct {
 // File is a rendered configuration file: a destination path plus its complete
 // new contents.
 //
-// Providers render files; the caller writes them. This keeps a single atomic
+// Providers render files. The caller writes them. This keeps a single atomic
 // 0600 writer as the only code in the repository that touches credential files
 // on disk, and means a rendering failure never leaves a half-written set.
 type File struct {
 	// Path is the absolute destination path.
 	Path string
+
 	// Data is the complete new contents of the file.
 	Data []byte
 }
@@ -111,11 +97,14 @@ type File struct {
 type Info struct {
 	// DisplayName is the human-readable vendor name, such as "AWS".
 	DisplayName string
+
 	// ProviderARNLabel names the SAML identity provider field in the UI,
 	// such as "Principal ARN".
 	ProviderARNLabel string
+
 	// RoleARNLabel names the role field in the UI, such as "Role ARN".
 	RoleARNLabel string
+
 	// CLIDescription describes what the "cli" output format writes.
 	CLIDescription string
 }
@@ -170,6 +159,31 @@ type Provider interface {
 	StdoutProfile(profileName string, cred Credentials) ([]byte, error)
 }
 
+// Names returns the supported provider names in a stable order.
+//
+// It is a pure string helper that does not instantiate providers, so packages
+// which only need to validate a config value can call it without pulling in any
+// vendor SDK.
+func Names() []string {
+	return []string{NameAWS, NameAlibaba}
+}
+
+// Normalize canonicalizes a provider name: it trims surrounding space,
+// lowercases the result, and maps the empty string to DefaultName.
+func Normalize(name string) string {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" {
+		return DefaultName
+	}
+
+	return name
+}
+
+// IsKnown reports whether Normalize(name) is a supported provider.
+func IsKnown(name string) bool {
+	return slices.Contains(Names(), Normalize(name))
+}
+
 // EnvString renders p.Env(cred) as a newline-separated block with a trailing
 // newline, suitable for writing to a dotenv file or printing to stdout.
 func EnvString(p Provider, cred Credentials) string {
@@ -182,5 +196,6 @@ func ValidateRegionInList(p Provider, region string) error {
 	if !slices.Contains(p.Regions(), region) {
 		return fmt.Errorf("invalid region %q for %s", region, p.Info().DisplayName)
 	}
+
 	return nil
 }

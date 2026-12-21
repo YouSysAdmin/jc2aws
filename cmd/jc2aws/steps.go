@@ -77,24 +77,29 @@ func buildAccountSelect(accounts []config.Account) selectModel {
 		if len(roles) > 0 {
 			details = append(details, detailPair{"Roles", strings.Join(roles, ", ")})
 		}
+
 		if len(a.Regions) > 0 {
 			details = append(details, detailPair{"Regions", strings.Join(a.Regions, ", ")})
 		}
+
 		if a.Email != "" {
 			details = append(details, detailPair{"Email", "Present"})
 		} else {
 			details = append(details, detailPair{"Email", "Not present"})
 		}
+
 		if a.Password != "" {
 			details = append(details, detailPair{"Password", "Present"})
 		} else {
 			details = append(details, detailPair{"Password", "Not present"})
 		}
+
 		if a.MFASecret != "" {
 			details = append(details, detailPair{"MFA", "Present"})
 		} else {
 			details = append(details, detailPair{"MFA", "Not present"})
 		}
+
 		if a.Duration > 0 {
 			details = append(details, detailPair{"Duration", strconv.Itoa(a.Duration)})
 		}
@@ -105,6 +110,7 @@ func buildAccountSelect(accounts []config.Account) selectModel {
 			details:     details,
 		})
 	}
+
 	return newSelectModel("Select account:", items)
 }
 
@@ -121,6 +127,7 @@ func buildRoleSelect(account config.Account) selectModel {
 			details:     details,
 		})
 	}
+
 	return newSelectModel("Select role:", items)
 }
 
@@ -130,6 +137,7 @@ func buildRegionSelect(regions []string) selectModel {
 	for _, r := range regions {
 		items = append(items, selectItem{name: r})
 	}
+
 	return newSelectModel("Select region:", items)
 }
 
@@ -150,6 +158,7 @@ func buildOutputFormatSelect(p cloud.Provider) selectModel {
 		{name: "env-stdout", description: "Print environment variables to stdout"},
 		{name: "shell", description: "Launch a shell with " + vendor + " credentials as env vars"},
 	}
+
 	return newSelectModel("Select output format:", items)
 }
 
@@ -172,6 +181,7 @@ func buildPrincipalARNInput(p cloud.Provider) inputModel {
 	if p != nil {
 		label = p.Info().ProviderARNLabel
 	}
+
 	return newInputModel(label, false, validators.ProviderAware(validators.KeyProviderARN, p))
 }
 
@@ -180,6 +190,7 @@ func buildRoleARNInput(p cloud.Provider) inputModel {
 	if p != nil {
 		label = p.Info().RoleARNLabel
 	}
+
 	return newInputModel(label, false, validators.ProviderAware(validators.KeyRoleARN, p))
 }
 
@@ -198,9 +209,11 @@ func regionListForAccount(account *config.Account, p cloud.Provider) []string {
 	if account != nil && len(account.Regions) > 0 {
 		return account.Regions
 	}
+
 	if p == nil {
 		return nil
 	}
+
 	return p.Regions()
 }
 
@@ -211,5 +224,6 @@ func providerDisplayName(name string) string {
 	if err != nil {
 		return cloud.Normalize(name)
 	}
+
 	return p.Info().DisplayName
 }

@@ -41,11 +41,11 @@ func TestReadHTTPResponseBody(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "text/plain")
 				w.WriteHeader(http.StatusOK)
-				w.Write([]byte(tt.body))
+				_, _ = w.Write([]byte(tt.body))
 			}))
 			defer server.Close()
 
-			resp, err := http.Get(server.URL)
+			resp, err := http.Get(server.URL) //nolint:bodyclose // closed by ReadHTTPResponseBody
 			if err != nil {
 				t.Fatalf("Failed to make request: %v", err)
 			}
@@ -53,6 +53,7 @@ func TestReadHTTPResponseBody(t *testing.T) {
 			body, err := ReadHTTPResponseBody(resp)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ReadHTTPResponseBody() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 
@@ -142,12 +143,14 @@ func TestRequest(t *testing.T) {
 				if r.Method != tt.method {
 					t.Errorf("Expected method %s, got %s", tt.method, r.Method)
 					w.WriteHeader(http.StatusMethodNotAllowed)
+
 					return
 				}
 
 				if r.URL.Path != tt.url {
 					t.Errorf("Expected path %s, got %s", tt.url, r.URL.Path)
 					w.WriteHeader(http.StatusNotFound)
+
 					return
 				}
 
@@ -171,15 +174,17 @@ func TestRequest(t *testing.T) {
 				if tt.expectedStatus > 0 {
 					w.WriteHeader(tt.expectedStatus)
 				}
-				w.Write([]byte(tt.expectedBody))
+
+				_, _ = w.Write([]byte(tt.expectedBody))
 			}))
 			defer server.Close()
 
 			ctx := context.Background()
-			resp, err := Request(ctx, tt.method, server.URL+tt.url, tt.body, tt.headers, tt.cookies)
+			resp, err := Request(ctx, tt.method, server.URL+tt.url, tt.body, tt.headers, tt.cookies) //nolint:bodyclose // closed by ReadHTTPResponseBody
 
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Request() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 
@@ -205,14 +210,14 @@ func TestRequestContextCancellation(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(2 * time.Second)
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("slow response"))
+		_, _ = w.Write([]byte("slow response"))
 	}))
 	defer server.Close()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 
-	_, err := Request(ctx, "GET", server.URL, nil, nil, nil)
+	_, err := Request(ctx, "GET", server.URL, nil, nil, nil) //nolint:bodyclose // no body on error
 	if err == nil {
 		t.Error("Expected context cancellation error, got nil")
 	}
@@ -225,7 +230,7 @@ func TestRequestContextCancellation(t *testing.T) {
 func TestRequestInvalidURL(t *testing.T) {
 	ctx := context.Background()
 
-	_, err := Request(ctx, "GET", "://invalid-url", nil, nil, nil)
+	_, err := Request(ctx, "GET", "://invalid-url", nil, nil, nil) //nolint:bodyclose // no body on error
 	if err == nil {
 		t.Error("Expected error for invalid URL, got nil")
 	}

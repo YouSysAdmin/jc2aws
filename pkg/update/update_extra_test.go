@@ -27,10 +27,12 @@ func TestExtractZipSkipsDirectoryEntry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	content := []byte("#!/bin/sh\necho real binary\n")
 	if _, err := fw.Write(content); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -44,9 +46,11 @@ func TestExtractZipSkipsDirectoryEntry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("extractZip failed: %v", err)
 	}
+
 	if len(data) == 0 {
 		t.Fatal("extracted a zero-byte binary (directory entry matched)")
 	}
+
 	if !bytes.Equal(data, content) {
 		t.Errorf("extracted content mismatch")
 	}
@@ -62,6 +66,7 @@ func TestExtractZipOnlyDirectoryEntry(t *testing.T) {
 	if _, err := zw.CreateHeader(dirHdr); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -102,6 +107,7 @@ func TestParseChecksumFileVariants(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("error = %v, wantErr %v", err, tt.wantErr)
 			}
+
 			if err == nil && got != hash {
 				t.Errorf("hash = %q, want %q", got, hash)
 			}
@@ -117,6 +123,7 @@ func TestParseVersionRejectsTrailingComponents(t *testing.T) {
 	if _, _, _, err := parseVersion("1.2.3.4"); err == nil {
 		t.Error("expected error for 4-component version, got nil")
 	}
+
 	if _, _, _, err := parseVersion("latest"); err == nil {
 		t.Error("expected error for non-numeric tag, got nil")
 	}

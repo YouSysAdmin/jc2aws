@@ -24,6 +24,7 @@ func layoutTestAccounts() []config.Account {
 			Regions:     []string{"us-east-1"},
 		})
 	}
+
 	return accounts
 }
 
@@ -65,6 +66,7 @@ func TestUpdate_WindowSizeMsgPropagatesToSelect(t *testing.T) {
 	if m.compType != compSelect {
 		t.Fatalf("expected the account select, got %q", m.compType)
 	}
+
 	_, before := m.selectComp.Size()
 
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 200, Height: 60})
@@ -77,6 +79,7 @@ func TestUpdate_WindowSizeMsgPropagatesToSelect(t *testing.T) {
 	if after <= before {
 		t.Errorf("select height did not grow with the terminal: %d -> %d", before, after)
 	}
+
 	if rows := rm.selectComp.layout().rows; rows <= 12 {
 		t.Errorf("a 60-row terminal still yields only %d list rows", rows)
 	}
@@ -94,6 +97,7 @@ func TestRestart_PropagatesSizeToSelect(t *testing.T) {
 	if nm.width != 200 || nm.height != 60 {
 		t.Fatalf("restart lost the terminal size: %dx%d", nm.width, nm.height)
 	}
+
 	if got := nm.selectComp.layout().rows; got != want {
 		t.Errorf("restart reset the list geometry: %d rows, want %d", got, want)
 	}
@@ -145,11 +149,13 @@ func TestInitStep_AllSelectBuildersReceiveSize(t *testing.T) {
 			if m.compType != compSelect {
 				t.Skipf("step did not build a select (compType %q)", m.compType)
 			}
+
 			w, h := m.selectComp.Size()
 			if w <= 0 || h <= 0 {
 				t.Errorf("select was built unsized: %dx%d", w, h)
 			}
-			// Only the account step has enough items for the height to bind;
+
+			// Only the account step has enough items for the height to bind,
 			// layout() caps rows at what the items need.
 			if tt.name == "account" {
 				if rows := m.selectComp.layout().rows; rows <= 12 {
@@ -189,6 +195,7 @@ func TestTrimErrorBoundsTheDoneScreen(t *testing.T) {
 	if got := m.trimError(short); !strings.Contains(got, "boom") {
 		t.Errorf("trimError dropped a short message: %q", got)
 	}
+
 	if strings.Contains(m.trimError(short), "…") {
 		t.Error("trimError marked a short message as cut")
 	}

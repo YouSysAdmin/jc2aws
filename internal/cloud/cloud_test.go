@@ -17,6 +17,8 @@ type fakeProvider struct {
 	env     []string
 }
 
+var _ Provider = fakeProvider{}
+
 func (f fakeProvider) Name() string { return f.name }
 
 func (f fakeProvider) Info() Info {
@@ -46,8 +48,6 @@ func (f fakeProvider) Env(Credentials) []string { return slices.Clone(f.env) }
 func (f fakeProvider) CLIFiles(string, string, Credentials) ([]File, error) { return nil, nil }
 
 func (f fakeProvider) StdoutProfile(string, Credentials) ([]byte, error) { return nil, nil }
-
-var _ Provider = fakeProvider{}
 
 func TestNormalize(t *testing.T) {
 	tests := []struct {
@@ -104,7 +104,7 @@ func TestNames(t *testing.T) {
 	got := Names()
 	got[0] = "mutated"
 	if Names()[0] != "aws" {
-		t.Error("Names() returned a shared backing array; callers can corrupt it")
+		t.Error("Names() returned a shared backing array, callers can corrupt it")
 	}
 }
 
@@ -177,7 +177,7 @@ func TestProviderRegionsIsACopy(t *testing.T) {
 	got[0] = "mutated"
 
 	if p.Regions()[0] != "eu-central-1" {
-		t.Error("Regions() returned a shared backing array; a caller can corrupt the provider's list")
+		t.Error("Regions() returned a shared backing array, a caller can corrupt the provider's list")
 	}
 }
 

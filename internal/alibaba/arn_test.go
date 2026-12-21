@@ -43,15 +43,19 @@ func TestParseRoleARN(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("ParseRoleARN(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
 			}
+
 			if tt.wantErr {
 				if !errors.Is(err, ErrInvalidRoleARN) {
 					t.Errorf("error %v does not wrap ErrInvalidRoleARN", err)
 				}
+
 				return
 			}
+
 			if got.AccountID != tt.wantAccount {
 				t.Errorf("AccountID = %q, want %q", got.AccountID, tt.wantAccount)
 			}
+
 			if got.Name != tt.wantName {
 				t.Errorf("Name = %q, want %q", got.Name, tt.wantName)
 			}
@@ -85,12 +89,15 @@ func TestParseSAMLProviderARN(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("ParseSAMLProviderARN(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
 			}
+
 			if tt.wantErr {
 				if !errors.Is(err, ErrInvalidSAMLProviderARN) {
 					t.Errorf("error %v does not wrap ErrInvalidSAMLProviderARN", err)
 				}
+
 				return
 			}
+
 			if got.AccountID != tt.wantAccount || got.Name != tt.wantName {
 				t.Errorf("got %+v, want account %q name %q", got, tt.wantAccount, tt.wantName)
 			}
@@ -105,10 +112,12 @@ func TestParsedARNsExposeAccountForCrossChecking(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseRoleARN() error = %v", err)
 	}
+
 	idp, err := ParseSAMLProviderARN("acs:ram::9990000000000000:saml-provider/jc")
 	if err != nil {
 		t.Fatalf("ParseSAMLProviderARN() error = %v", err)
 	}
+
 	if role.AccountID == idp.AccountID {
 		t.Error("expected differing account IDs in this fixture")
 	}

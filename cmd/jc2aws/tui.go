@@ -127,6 +127,7 @@ func newTuiModel(cfg *appConfig) tuiModel {
 	m.refreshProvider()
 	m.preResolveSteps()
 	m.initStep()
+
 	return m
 }
 
@@ -139,6 +140,7 @@ func (m *tuiModel) refreshProvider() {
 		m.notice = err.Error()
 		p, _ = providers.Get(cloud.DefaultName)
 	}
+
 	m.provider = p
 	m.retitleForProvider()
 }
@@ -149,6 +151,7 @@ func (m tuiModel) providerDisplayName() string {
 	if m.provider == nil {
 		return ""
 	}
+
 	return m.provider.Info().DisplayName
 }
 
@@ -158,6 +161,7 @@ func (m tuiModel) providerARNLabel() string {
 	if m.provider == nil {
 		return "Identity Provider ARN"
 	}
+
 	return m.provider.Info().ProviderARNLabel
 }
 
@@ -184,6 +188,7 @@ func (m tuiModel) Init() tea.Cmd {
 	if !viper.GetBool(keyNoUpdateCheck) {
 		cmds = append(cmds, checkForUpdate())
 	}
+
 	return tea.Batch(cmds...)
 }
 
@@ -191,9 +196,11 @@ func (m tuiModel) initCmd() tea.Cmd {
 	if m.compType == compInput {
 		return m.inputComp.Init()
 	}
+
 	if m.compType == compSpinner {
 		return m.spinner.Tick
 	}
+
 	return nil
 }
 
@@ -210,8 +217,10 @@ func (m *tuiModel) initStep() {
 		if len(cfg.config.Accounts) == 0 {
 			m.setStepValueWithSource(stepAccount, "(no config)", sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		if accountName := viper.GetString(keyAccount); accountName != "" {
 			acc, err := cfg.config.FindAccountByName(accountName)
 			if err == nil {
@@ -220,10 +229,13 @@ func (m *tuiModel) initStep() {
 				m.setStepValueWithSource(stepAccount, acc.Name, sourcePreset)
 				m.preResolveSteps()
 				m.advanceStep()
+
 				return
 			}
+
 			m.notice = fmt.Sprintf("account %q not found in config — select one manually", accountName)
 		}
+
 		m.selectComp = buildAccountSelect(cfg.config.GetAccounts())
 		m.compType = compSelect
 
@@ -231,18 +243,23 @@ func (m *tuiModel) initStep() {
 		if roleARN := viper.GetString(keyRoleARN); roleARN != "" {
 			m.setStepValueWithSource(stepRole, roleARN, sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		if roleName := viper.GetString(keyRoleName); roleName != "" && m.account != nil {
 			role, err := m.account.FindRoleByName(roleName)
 			if err == nil {
 				m.values[stepRole] = role.Arn
 				m.setStepValueWithSource(stepRole, role.Name, sourcePreset)
 				m.advanceStep()
+
 				return
 			}
+
 			m.notice = fmt.Sprintf("role %q not found in account %q — select one manually", roleName, m.account.Name)
 		}
+
 		if m.account != nil && len(m.account.Roles) > 0 {
 			m.selectComp = buildRoleSelect(*m.account)
 			m.compType = compSelect
@@ -255,8 +272,10 @@ func (m *tuiModel) initStep() {
 		if val := resolveString(keyRegion, m.account); val != "" {
 			m.setStepValueWithSource(stepRegion, val, sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		regions := regionListForAccount(m.account, m.provider)
 		m.selectComp = buildRegionSelect(regions)
 		m.compType = compSelect
@@ -266,8 +285,10 @@ func (m *tuiModel) initStep() {
 		if val != "" {
 			m.setStepValueWithSource(stepEmail, val, sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		m.inputComp = buildEmailInput()
 		m.compType = compInput
 
@@ -276,8 +297,10 @@ func (m *tuiModel) initStep() {
 		if val != "" {
 			m.setStepValueWithSource(stepPassword, "(set)", sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		m.inputComp = buildPasswordInput()
 		m.compType = compInput
 
@@ -286,8 +309,10 @@ func (m *tuiModel) initStep() {
 		if val != "" {
 			m.setStepValueWithSource(stepIdpURL, val, sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		m.inputComp = buildIdpURLInput()
 		m.compType = compInput
 
@@ -296,8 +321,10 @@ func (m *tuiModel) initStep() {
 		if val != "" {
 			m.setStepValueWithSource(stepPrincipalARN, truncateARN(val), sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		m.inputComp = buildPrincipalARNInput(m.provider)
 		m.compType = compInput
 
@@ -305,8 +332,10 @@ func (m *tuiModel) initStep() {
 		if viper.IsSet(keyOutputFormat) {
 			m.setStepValueWithSource(stepOutputFormat, viper.GetString(keyOutputFormat), sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		m.selectComp = buildOutputFormatSelect(m.provider)
 		m.compType = compSelect
 
@@ -315,14 +344,18 @@ func (m *tuiModel) initStep() {
 		if format != "cli" && format != "cli-stdout" {
 			m.setStepValueWithSource(stepCLIProfile, "(n/a)", sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		val := cmp.Or(resolveString(keyCLIProfile, m.account), m.values[stepCLIProfile])
 		if val != "" {
 			m.setStepValueWithSource(stepCLIProfile, val, sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		m.inputComp = buildCLIProfileInput()
 		m.compType = compInput
 
@@ -331,8 +364,10 @@ func (m *tuiModel) initStep() {
 		if val != "" {
 			m.setStepValueWithSource(stepMFA, "(set)", sourcePreset)
 			m.advanceStep()
+
 			return
 		}
+
 		m.inputComp = buildMFAInput()
 		m.compType = compInput
 
@@ -344,20 +379,21 @@ func (m *tuiModel) initStep() {
 		m.compType = compSpinner
 
 	case stepDone:
-		// Always show errors to the user — never auto-exit on failure.
+		// Always show errors to the user - never auto-exit on failure.
 		if m.credErr != nil || m.outputErr != nil {
 			m.choiceComp = newChoiceModel("What next?", []string{"Run again", "Quit"})
 			m.compType = compChoice
+
 			return
 		}
 
 		format := m.resolveOutputFormat()
 		switch format {
 		case "shell":
-			// Shell launches post-TUI; show result and wait for any key.
+			// Shell launches post-TUI. Show result and wait for any key.
 			m.compType = compAwaitKey
 		case "cli-stdout", "env-stdout":
-			// Stdout formats: immediately quit; output prints post-TUI.
+			// Stdout formats: immediately quit. Output prints post-TUI.
 			m.done = true
 			m.compType = compNone
 		default:
@@ -396,7 +432,7 @@ func (m *tuiModel) advanceStep() {
 // preResolveSteps marks steps that will be auto-skipped as sourcePreset so the
 // sidebar hides them immediately instead of showing them as pending steps until
 // the wizard sequentially walks through each one.
-// This is purely a display optimization — initStep() still performs the actual
+// This is purely a display optimization - initStep() still performs the actual
 // skip logic and is the source of truth.
 func (m *tuiModel) preResolveSteps() {
 	acc := m.account
@@ -462,6 +498,7 @@ func (m tuiModel) resolveOutputFormat() string {
 	if viper.IsSet(keyOutputFormat) {
 		return viper.GetString(keyOutputFormat)
 	}
+
 	// Prefer the interactive value, falling back to the Viper flag default.
 	return cmp.Or(m.values[stepOutputFormat], viper.GetString(keyOutputFormat))
 }

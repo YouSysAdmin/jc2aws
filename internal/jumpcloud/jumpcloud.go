@@ -1,3 +1,4 @@
+// Package jumpcloud signs in to JumpCloud and fetches a SAML assertion.
 package jumpcloud
 
 import (
@@ -14,12 +15,15 @@ import (
 )
 
 const (
-	// DefaultXsrfURL is the JumpCloud endpoint that issues XSRF tokens.
-	DefaultXsrfURL = "https://console.jumpcloud.com/userconsole/xsrf"
+	// DefaultXSRFURL is the JumpCloud endpoint that issues XSRF tokens.
+	DefaultXSRFURL = "https://console.jumpcloud.com/userconsole/xsrf"
+
 	// DefaultAuthURL is the JumpCloud authentication endpoint.
 	DefaultAuthURL = "https://console.jumpcloud.com/userconsole/auth"
+
 	// MaxRequestTimeout is the default per-request timeout in seconds.
 	MaxRequestTimeout = 10
+
 	// MaxConnectionTimeout is the default overall timeout in seconds for the
 	// whole xsrf -> auth -> SAML flow.
 	MaxConnectionTimeout = 30
@@ -55,25 +59,31 @@ type authResponse struct {
 type JumpCloud struct {
 	// Jumpcloud user email
 	Email string
+
 	// Jumpcloud user password
 	Password string
+
 	// Jumpcloud SSO application IDP URL
 	IdpURL string
+
 	// Jumpcloud user MFA token (optional)
 	MFAToken string
 
-	// XsrfURL overrides the XSRF token endpoint (defaults to DefaultXsrfURL)
-	XsrfURL string
+	// XSRFURL overrides the XSRF token endpoint (defaults to DefaultXSRFURL)
+	XSRFURL string
+
 	// AuthURL overrides the authentication endpoint (defaults to DefaultAuthURL)
 	AuthURL string
 
 	// Maximal overall timeout in seconds for the whole SAML flow
 	MaxConnectionTimeout int
+
 	// Maximal request timeout for all request
 	MaxRequestTimeout int
 
 	// Coockies store
 	cookies []*http.Cookie
+
 	// XSRF token
 	xsrf string
 }
@@ -102,7 +112,7 @@ func NewWithConfig(config JumpCloud) (JumpCloud, error) {
 
 	config.MaxRequestTimeout = cmp.Or(config.MaxRequestTimeout, MaxRequestTimeout)
 	config.MaxConnectionTimeout = cmp.Or(config.MaxConnectionTimeout, MaxConnectionTimeout)
-	config.XsrfURL = cmp.Or(config.XsrfURL, DefaultXsrfURL)
+	config.XSRFURL = cmp.Or(config.XSRFURL, DefaultXSRFURL)
 	config.AuthURL = cmp.Or(config.AuthURL, DefaultAuthURL)
 
 	return config, nil
@@ -135,7 +145,8 @@ func (jc *JumpCloud) GetSaml(ctx context.Context) (samlResponse string, err erro
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
+
 		return "", fmt.Errorf("IDP URL %s returned status %d", jc.IdpURL, resp.StatusCode)
 	}
 
@@ -166,7 +177,7 @@ func (jc *JumpCloud) auth(ctx context.Context) error {
 	reqCtx, cancel := jc.requestCtx(ctx)
 	defer cancel()
 
-	resp, err := utils.Request(reqCtx, http.MethodPost, jc.AuthURL, authRequestData, headers, jc.cookies)
+	resp, err := utils.Request(reqCtx, http.MethodPost, jc.AuthURL, authRequestData, headers, jc.cookies) //nolint:bodyclose // closed by ReadHTTPResponseBody
 	if err != nil {
 		return err
 	}
@@ -178,15 +189,17 @@ func (jc *JumpCloud) auth(ctx context.Context) error {
 
 	var responseData authResponse
 	if resp.StatusCode != http.StatusOK {
-		// The body may not be JSON at all (proxy or WAF error page); best-effort
+		// The body may not be JSON at all (proxy or WAF error page). Best-effort
 		// extract the message and always report the status code.
 		_ = json.Unmarshal(respBody, &responseData)
 		if isMFARequired(responseData) {
 			return fmt.Errorf("%w (HTTP %d)", ErrMFARequired, resp.StatusCode)
 		}
+
 		if responseData.Message != "" {
 			return fmt.Errorf("jumpcloud auth returned status %d: %s", resp.StatusCode, responseData.Message)
 		}
+
 		return fmt.Errorf("jumpcloud auth returned status %d", resp.StatusCode)
 	}
 
@@ -215,7 +228,7 @@ func (jc *JumpCloud) getXSRFToken(ctx context.Context) error {
 	reqCtx, cancel := jc.requestCtx(ctx)
 	defer cancel()
 
-	resp, err := utils.Request(reqCtx, http.MethodGet, jc.XsrfURL, nil, nil, nil)
+	resp, err := utils.Request(reqCtx, http.MethodGet, jc.XSRFURL, nil, nil, nil) //nolint:bodyclose // closed by ReadHTTPResponseBody
 	if err != nil {
 		return err
 	}

@@ -18,6 +18,7 @@ func testProvider() cloud.Provider { return aws.New() }
 
 func testCred() cloud.Credentials {
 	exp := time.Now().Add(time.Hour).UTC()
+
 	return cloud.Credentials{
 		Provider:        cloud.NameAWS,
 		AccessKeyID:     "TEST_ACCESS_KEY_ID",
@@ -36,18 +37,20 @@ func captureStdout(t *testing.T, fn func() error) (string, error) {
 	if err != nil {
 		t.Fatalf("failed to create pipe: %v", err)
 	}
+
 	orig := os.Stdout
 	os.Stdout = w
 	defer func() { os.Stdout = orig }()
 
 	fnErr := fn()
-	w.Close()
+	_ = w.Close()
 
 	out, err := io.ReadAll(r)
-	r.Close()
+	_ = r.Close()
 	if err != nil {
 		t.Fatalf("failed to read captured stdout: %v", err)
 	}
+
 	return string(out), fnErr
 }
 
@@ -119,7 +122,7 @@ func TestGetCredentialsInvalidMFASecret(t *testing.T) {
 func TestGetCredentialsTrimsPastedOTP(t *testing.T) {
 	// A pasted 6-digit code with a trailing newline must be treated as a code
 	// (not as a base32 secret). The call then proceeds to JumpCloud and fails
-	// on the network layer — but NOT with a base32 error.
+	// on the network layer - but NOT with a base32 error.
 	_, err := getCredentials(context.Background(), credentialRequest{
 		Provider:     testProvider(),
 		Email:        "user@example.com",
@@ -153,6 +156,7 @@ func TestOutputCredentialsCli(t *testing.T) {
 	if err != nil {
 		t.Fatalf("credentials file not written: %v", err)
 	}
+
 	for _, want := range []string{"[myprofile]", "TEST_ACCESS_KEY_ID", "TEST_SECRET_ACCESS_KEY", "TEST_SESSION_TOKEN"} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("credentials file missing %q", want)
@@ -163,6 +167,7 @@ func TestOutputCredentialsCli(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if perm := fi.Mode().Perm(); perm != 0600 {
 		t.Errorf("credentials file mode = %o, want 0600", perm)
 	}
@@ -171,6 +176,7 @@ func TestOutputCredentialsCli(t *testing.T) {
 	if err != nil {
 		t.Fatalf("config file not written: %v", err)
 	}
+
 	if !strings.Contains(string(confData), "[profile myprofile]") {
 		t.Errorf("config file missing profile section, got:\n%s", confData)
 	}
@@ -184,6 +190,7 @@ func TestOutputCredentialsCliPreservesOtherProfiles(t *testing.T) {
 	if err := os.MkdirAll(awsDir, 0700); err != nil {
 		t.Fatal(err)
 	}
+
 	existing := "[other]\naws_access_key_id = OTHER_KEY\n"
 	if err := os.WriteFile(filepath.Join(awsDir, "credentials"), []byte(existing), 0644); err != nil {
 		t.Fatal(err)
@@ -197,6 +204,7 @@ func TestOutputCredentialsCliPreservesOtherProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if !strings.Contains(string(data), "[other]") || !strings.Contains(string(data), "OTHER_KEY") {
 		t.Errorf("existing profile was lost:\n%s", data)
 	}
@@ -206,6 +214,7 @@ func TestOutputCredentialsCliPreservesOtherProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if perm := fi.Mode().Perm(); perm != 0600 {
 		t.Errorf("rewritten credentials file mode = %o, want 0600", perm)
 	}
@@ -223,6 +232,7 @@ func TestOutputCredentialsEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("env file not written: %v", err)
 	}
+
 	if !strings.Contains(string(data), "AWS_ACCESS_KEY_ID=TEST_ACCESS_KEY_ID") {
 		t.Errorf("env file missing access key:\n%s", data)
 	}
@@ -235,6 +245,7 @@ func TestOutputCredentialsCliStdout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("outputCredentials(cli-stdout) failed: %v", err)
 	}
+
 	if !strings.Contains(out, "[myprofile]") || !strings.Contains(out, "TEST_ACCESS_KEY_ID") {
 		t.Errorf("cli-stdout output incomplete:\n%s", out)
 	}
@@ -247,6 +258,7 @@ func TestOutputCredentialsEnvStdout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("outputCredentials(env-stdout) failed: %v", err)
 	}
+
 	if !strings.Contains(out, "AWS_SECRET_ACCESS_KEY=TEST_SECRET_ACCESS_KEY") {
 		t.Errorf("env-stdout output incomplete:\n%s", out)
 	}
@@ -271,6 +283,7 @@ func TestWriteSecretFileAtomicAndTight(t *testing.T) {
 	if err := os.WriteFile(path, []byte("old"), 0644); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := writeSecretFile(path, []byte("new-content")); err != nil {
 		t.Fatalf("writeSecretFile failed: %v", err)
 	}
@@ -279,6 +292,7 @@ func TestWriteSecretFileAtomicAndTight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if string(data) != "new-content" {
 		t.Errorf("content = %q, want %q", data, "new-content")
 	}
@@ -287,6 +301,7 @@ func TestWriteSecretFileAtomicAndTight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if perm := fi.Mode().Perm(); perm != 0600 {
 		t.Errorf("mode = %o, want 0600", perm)
 	}
@@ -296,6 +311,7 @@ func TestWriteSecretFileAtomicAndTight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(entries) != 1 {
 		t.Errorf("expected only the target file in dir, found %d entries", len(entries))
 	}

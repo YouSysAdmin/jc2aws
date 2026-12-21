@@ -40,9 +40,10 @@ vet:
 fmt:
 	gofmt -w .
 
-## lint: Run vet and check formatting
+## lint: Run vet, check formatting and run golangci-lint
 lint: vet
 	@test -z "$$(gofmt -l .)" || (echo "Files need formatting:" && gofmt -l . && exit 1)
+	golangci-lint run ./...
 
 ## clean: Remove built binaries
 clean:

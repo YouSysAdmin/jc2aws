@@ -8,6 +8,31 @@ import (
 	"github.com/yousysadmin/jc2aws/internal/cloud"
 )
 
+// fakeProvider records which validator was asked for and always fails, so a
+// test can prove ProviderAware routed to the provider rather than the registry.
+type fakeProvider struct {
+	cloud.Provider // embedded: only the validators below are exercised
+	called         string
+}
+
+func (f *fakeProvider) ValidateRoleARN(string) error {
+	f.called = KeyRoleARN
+
+	return errors.New("role arn rejected by provider")
+}
+
+func (f *fakeProvider) ValidateProviderARN(string) error {
+	f.called = KeyProviderARN
+
+	return errors.New("provider arn rejected by provider")
+}
+
+func (f *fakeProvider) ValidateRegion(string) error {
+	f.called = KeyRegion
+
+	return errors.New("region rejected by provider")
+}
+
 func TestNamesContainsAllKeys(t *testing.T) {
 	expectedKeys := []string{
 		"skip", "email", "password", "idp-url", "mfa", "output-format",
@@ -32,6 +57,7 @@ func TestGetReturnsSkipForUnknown(t *testing.T) {
 	if fn == nil {
 		t.Fatal("expected a safe validator for unknown key, got nil")
 	}
+
 	if err := fn("anything"); err != nil {
 		t.Errorf("unknown-key validator should accept any input, got: %v", err)
 	}
@@ -51,6 +77,7 @@ func TestSkipValidator(t *testing.T) {
 	if err := fn(""); err != nil {
 		t.Errorf("skip validator should accept empty string, got: %v", err)
 	}
+
 	if err := fn("anything"); err != nil {
 		t.Errorf("skip validator should accept any string, got: %v", err)
 	}
@@ -90,12 +117,15 @@ func TestPasswordValidator(t *testing.T) {
 	if err := fn("12345678"); err != nil {
 		t.Errorf("password validator rejected 8-char string: %v", err)
 	}
+
 	if err := fn("longpasswordhere"); err != nil {
 		t.Errorf("password validator rejected long password: %v", err)
 	}
+
 	if err := fn("short"); err == nil {
 		t.Error("password validator accepted <8 char string")
 	}
+
 	if err := fn(""); err == nil {
 		t.Error("password validator accepted empty string")
 	}
@@ -133,12 +163,15 @@ func TestMFAValidator(t *testing.T) {
 	if err := fn("123456"); err != nil {
 		t.Errorf("mfa validator rejected 6-digit code: %v", err)
 	}
+
 	if err := fn("JBSWY3DPEHPK3PXP"); err != nil {
 		t.Errorf("mfa validator rejected TOTP secret: %v", err)
 	}
+
 	if err := fn("12345"); err == nil {
 		t.Error("mfa validator accepted <6 char string")
 	}
+
 	if err := fn(""); err == nil {
 		t.Error("mfa validator accepted empty string")
 	}
@@ -162,28 +195,6 @@ func TestOutputFormatValidator(t *testing.T) {
 	}
 }
 
-// fakeProvider records which validator was asked for and always fails, so a
-// test can prove ProviderAware routed to the provider rather than the registry.
-type fakeProvider struct {
-	cloud.Provider // embedded: only the validators below are exercised
-	called         string
-}
-
-func (f *fakeProvider) ValidateRoleARN(string) error {
-	f.called = KeyRoleARN
-	return errors.New("role arn rejected by provider")
-}
-
-func (f *fakeProvider) ValidateProviderARN(string) error {
-	f.called = KeyProviderARN
-	return errors.New("provider arn rejected by provider")
-}
-
-func (f *fakeProvider) ValidateRegion(string) error {
-	f.called = KeyRegion
-	return errors.New("region rejected by provider")
-}
-
 func TestProviderAwareRoutesProviderKeysToProvider(t *testing.T) {
 	for _, key := range ProviderKeys() {
 		t.Run(key, func(t *testing.T) {
@@ -193,6 +204,7 @@ func TestProviderAwareRoutesProviderKeysToProvider(t *testing.T) {
 			if err == nil {
 				t.Fatalf("ProviderAware(%q) did not reach the provider", key)
 			}
+
 			if p.called != key {
 				t.Errorf("ProviderAware(%q) called the provider's %q validator", key, p.called)
 			}
@@ -208,16 +220,18 @@ func TestProviderAwareFallsThroughToRegistry(t *testing.T) {
 	if err := ProviderAware(KeyEmail, p)("not-an-email"); err == nil {
 		t.Error("ProviderAware(email) accepted an invalid address")
 	}
+
 	if err := ProviderAware(KeyEmail, p)("user@example.com"); err != nil {
 		t.Errorf("ProviderAware(email) rejected a valid address: %v", err)
 	}
+
 	if p.called != "" {
 		t.Errorf("ProviderAware(email) unexpectedly called the provider's %q validator", p.called)
 	}
 }
 
 func TestProviderAwareNilProviderSkipsProviderKeys(t *testing.T) {
-	// Before an account is chosen the TUI has no provider; input must still be
+	// Before an account is chosen the TUI has no provider. Input must still be
 	// accepted rather than rejected outright.
 	for _, key := range ProviderKeys() {
 		t.Run(key, func(t *testing.T) {

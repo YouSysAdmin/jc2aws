@@ -17,6 +17,7 @@ func stepTitle(m tuiModel, id stepID) string {
 			return s.title
 		}
 	}
+
 	return ""
 }
 
@@ -25,8 +26,9 @@ func TestNewTuiModelAlwaysHasAProvider(t *testing.T) {
 
 	m := newTuiModel(newTestConfig(nil))
 	if m.provider == nil {
-		t.Fatal("newTuiModel left provider nil; the fetch goroutine would panic")
+		t.Fatal("newTuiModel left provider nil, the fetch goroutine would panic")
 	}
+
 	if m.provider.Name() != cloud.DefaultName {
 		t.Errorf("provider = %q, want the default %q", m.provider.Name(), cloud.DefaultName)
 	}
@@ -52,6 +54,7 @@ func TestRefreshProviderFollowsTheAccount(t *testing.T) {
 			if m.provider == nil {
 				t.Fatal("refreshProvider left provider nil")
 			}
+
 			if m.provider.Name() != tt.wantName {
 				t.Errorf("provider = %q, want %q", m.provider.Name(), tt.wantName)
 			}
@@ -69,9 +72,11 @@ func TestRefreshProviderFallsBackAndNotifies(t *testing.T) {
 	if m.provider == nil {
 		t.Fatal("refreshProvider left provider nil on an unknown provider")
 	}
+
 	if m.provider.Name() != cloud.DefaultName {
 		t.Errorf("provider = %q, want the default %q as a fallback", m.provider.Name(), cloud.DefaultName)
 	}
+
 	if m.notice == "" {
 		t.Error("an unknown provider must surface a notice")
 	}
@@ -123,9 +128,11 @@ func TestRegionsFollowTheProvider(t *testing.T) {
 	if contains(awsRegions, "cn-hangzhou") {
 		t.Error("AWS region list contains an Alibaba-only region")
 	}
+
 	if !contains(aliRegions, "cn-hangzhou") {
 		t.Error("Alibaba region list is missing cn-hangzhou")
 	}
+
 	if contains(aliRegions, "us-gov-west-1") {
 		t.Error("Alibaba region list contains an AWS-only region")
 	}
@@ -137,6 +144,7 @@ func contains(list []string, want string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -158,6 +166,7 @@ func TestAccountSelectShowsProvider(t *testing.T) {
 		if len(item.details) == 0 || item.details[0].key != "Provider" {
 			t.Fatalf("item %d does not lead with a Provider detail: %+v", i, item.details)
 		}
+
 		if item.details[0].value != want[i] {
 			t.Errorf("item %d Provider = %q, want %q", i, item.details[0].value, want[i])
 		}
@@ -177,10 +186,13 @@ func TestOutputFormatDescriptionsFollowTheProvider(t *testing.T) {
 		if item.name != "cli" {
 			continue
 		}
+
 		if !strings.Contains(item.description, ".aliyun") {
 			t.Errorf("cli description = %q, want it to name the Alibaba files", item.description)
 		}
+
 		return
 	}
+
 	t.Error("no cli entry in the output format selector")
 }

@@ -40,7 +40,7 @@ func TestProviderRegionsIsACopy(t *testing.T) {
 
 	got[0] = "mutated"
 	if RegionsList[0] == "mutated" {
-		t.Error("Regions() handed out the package-level slice; a caller can corrupt it")
+		t.Error("Regions() handed out the package-level slice, a caller can corrupt it")
 	}
 }
 
@@ -128,6 +128,7 @@ func TestProviderEnv(t *testing.T) {
 	if len(got) != len(want) {
 		t.Fatalf("Env() returned %d entries, want %d: %v", len(got), len(want), got)
 	}
+
 	for i := range want {
 		if got[i] != want[i] {
 			t.Errorf("Env()[%d] = %q, want %q", i, got[i], want[i])
@@ -148,6 +149,7 @@ func TestCLIFilesPathsAndOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CLIFiles() error = %v", err)
 	}
+
 	if len(files) != 2 {
 		t.Fatalf("CLIFiles() returned %d files, want 2", len(files))
 	}
@@ -173,6 +175,7 @@ func TestCLIFilesPathsAndOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to parse rendered credentials: %v", err)
 	}
+
 	if got := creds.Section("my-prod").Key("aws_access_key_id").String(); got != "AKIA_TEST" {
 		t.Errorf("credentials aws_access_key_id = %q, want %q", got, "AKIA_TEST")
 	}
@@ -181,6 +184,7 @@ func TestCLIFilesPathsAndOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to parse rendered config: %v", err)
 	}
+
 	if got := conf.Section("profile my-prod").Key("region").String(); got != "eu-central-1" {
 		t.Errorf("config region = %q, want %q", got, "eu-central-1")
 	}
@@ -196,7 +200,7 @@ func TestCLIFilesDoesNotWriteToDisk(t *testing.T) {
 	if entries, err := filepath.Glob(filepath.Join(home, ".aws", "*")); err != nil {
 		t.Fatalf("glob failed: %v", err)
 	} else if len(entries) != 0 {
-		t.Errorf("CLIFiles() wrote %v to disk; rendering must be side-effect free", entries)
+		t.Errorf("CLIFiles() wrote %v to disk, rendering must be side-effect free", entries)
 	}
 }
 
@@ -231,8 +235,9 @@ func TestStdoutProfileDefaultsProfileName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to parse StdoutProfile output: %v", err)
 	}
+
 	if !loaded.HasSection(DefaultAwsProfileName) {
-		t.Errorf("StdoutProfile(\"\") did not fall back to %q; sections: %v",
+		t.Errorf("StdoutProfile(\"\") did not fall back to %q, sections: %v",
 			DefaultAwsProfileName, loaded.SectionStrings())
 	}
 }

@@ -95,6 +95,7 @@ func ToAliyunConfig(profileName, inputFile string, cred cloud.Credentials) ([]by
 	if err != nil {
 		return nil, fmt.Errorf("failed to encode profile %q: %w", profileName, err)
 	}
+
 	if idx >= 0 {
 		profiles[idx] = encoded
 	} else {
@@ -105,20 +106,21 @@ func ToAliyunConfig(profileName, inputFile string, cred cloud.Credentials) ([]by
 		return nil, fmt.Errorf("failed to encode profiles: %w", err)
 	}
 
-	// Preserve whichever profile the user has selected; only seed it when the
+	// Preserve whichever profile the user has selected. Only seed it when the
 	// file does not name one. Writing ~/.aws/credentials does not switch
 	// AWS_PROFILE either.
 	var current string
 	if raw, ok := doc["current"]; ok {
 		_ = json.Unmarshal(raw, &current)
 	}
+
 	if current == "" {
 		if doc["current"], err = json.Marshal(profileName); err != nil {
 			return nil, fmt.Errorf("failed to encode current profile: %w", err)
 		}
 	}
 
-	// The aliyun CLI writes this file with tab indentation; match it so we do
+	// The aliyun CLI writes this file with tab indentation. Match it so we do
 	// not churn the whole document on every login.
 	out, err := json.MarshalIndent(doc, "", "\t")
 	if err != nil {
@@ -129,7 +131,7 @@ func ToAliyunConfig(profileName, inputFile string, cred cloud.Credentials) ([]by
 }
 
 // readAliyunDoc loads the top level of an aliyun CLI config document. A missing
-// or empty file yields an empty document; a corrupt one is an error rather than
+// or empty file yields an empty document. A corrupt one is an error rather than
 // something to overwrite, because replacing it would destroy every profile in it.
 func readAliyunDoc(inputFile string) (map[string]json.RawMessage, error) {
 	doc := map[string]json.RawMessage{}
@@ -165,6 +167,7 @@ func findProfile(profiles []json.RawMessage, profileName, inputFile string) (int
 		if err := json.Unmarshal(p, &probe); err != nil {
 			continue
 		}
+
 		if probe.Name != profileName {
 			continue
 		}
@@ -173,6 +176,7 @@ func findProfile(profiles []json.RawMessage, profileName, inputFile string) (int
 		if err := json.Unmarshal(p, &entry); err != nil {
 			return 0, nil, fmt.Errorf("failed to parse profile %q in %s: %w", profileName, inputFile, err)
 		}
+
 		return i, entry, nil
 	}
 
@@ -187,7 +191,9 @@ func fillStsProfile(entry map[string]json.RawMessage, profileName string, cred c
 		if err != nil {
 			return fmt.Errorf("failed to encode %s: %w", key, err)
 		}
+
 		entry[key] = b
+
 		return nil
 	}
 
@@ -208,7 +214,7 @@ func fillStsProfile(entry map[string]json.RawMessage, profileName string, cred c
 		}
 	}
 
-	// Defaults only on creation; never clobber a user's own choices.
+	// Defaults only on creation. Never clobber a user's own choices.
 	for key, value := range map[string]string{"output_format": "json", "language": "en"} {
 		if _, ok := entry[key]; !ok {
 			if err := set(key, value); err != nil {
@@ -222,6 +228,7 @@ func fillStsProfile(entry map[string]json.RawMessage, profileName string, cred c
 	if cred.Expiration != nil {
 		return set("sts_expiration", cred.Expiration.Unix())
 	}
+
 	delete(entry, "sts_expiration")
 
 	return nil
@@ -245,6 +252,7 @@ func ToCredentialsFile(profileName, inputIniFile string, cred cloud.Credentials)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create profile section %q: %w", profileName, err)
 	}
+
 	section.Key("type").SetValue("sts")
 	section.Key("access_key_id").SetValue(cred.AccessKeyID)
 	section.Key("access_key_secret").SetValue(cred.SecretAccessKey)

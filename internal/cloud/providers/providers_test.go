@@ -27,9 +27,11 @@ func TestGet(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("Get(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
 			}
+
 			if tt.wantErr {
 				return
 			}
+
 			if got.Name() != tt.wantName {
 				t.Errorf("Get(%q).Name() = %q, want %q", tt.input, got.Name(), tt.wantName)
 			}
@@ -53,6 +55,7 @@ func TestGetCoversEveryKnownName(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Get(%q) error = %v", name, err)
 			}
+
 			if p.Name() != name {
 				t.Errorf("Get(%q).Name() = %q", name, p.Name())
 			}

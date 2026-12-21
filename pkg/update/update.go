@@ -1,3 +1,4 @@
+// Package update checks GitHub for a newer release and replaces the binary.
 package update
 
 import (
@@ -34,8 +35,9 @@ const (
 
 	// apiTimeout bounds the GitHub API and checksum requests.
 	apiTimeout = 30 * time.Second
+
 	// downloadTimeout bounds the release archive download, which can be
-	// large and slow; it must not share the short API budget.
+	// large and slow. It must not share the short API budget.
 	downloadTimeout = 10 * time.Minute
 
 	// maxBinarySize caps how much data is extracted from a release archive,
@@ -65,6 +67,19 @@ type CheckResult struct {
 	LatestVersion  string // non-empty only when a newer version is available
 	Err            error
 }
+
+// httpClient is shared by the release API, checksum and download requests.
+var httpClient = &http.Client{
+	Transport: &http.Transport{
+		TLSHandshakeTimeout:   10 * time.Second,
+		ResponseHeaderTimeout: 30 * time.Second,
+		ForceAttemptHTTP2:     true,
+	},
+}
+
+// execPathFunc overrides the function used to determine the current
+// executable path. Intended for tests, nil means the real path is used.
+var execPathFunc func() (string, error)
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -104,7 +119,7 @@ func CheckLatestVersion(ctx context.Context, currentVersion string) CheckResult 
 // DownloadAndReplace downloads the latest release from GitHub and replaces
 // the currently running binary. Progress messages are written to w.
 func DownloadAndReplace(ctx context.Context, currentVersion string, w io.Writer) error {
-	fmt.Fprintln(w, "Checking for latest version...")
+	_, _ = fmt.Fprintln(w, "Checking for latest version...")
 
 	rel, err := fetchRelease(ctx, ReleaseAPIURL)
 	if err != nil {
@@ -117,9 +132,10 @@ func DownloadAndReplace(ctx context.Context, currentVersion string, w io.Writer)
 	}
 
 	if currentVersion == "" {
-		fmt.Fprintln(w, "Warning: development build, current version unknown")
+		_, _ = fmt.Fprintln(w, "Warning: development build, current version unknown")
 	} else if CompareVersions(currentVersion, latest) >= 0 {
-		fmt.Fprintf(w, "Already up to date (v%s)\n", currentVersion)
+		_, _ = fmt.Fprintf(w, "Already up to date (v%s)\n", currentVersion)
+
 		return nil
 	}
 
@@ -129,15 +145,16 @@ func DownloadAndReplace(ctx context.Context, currentVersion string, w io.Writer)
 		return fmt.Errorf("no release asset found for %s/%s (expected %s)", runtime.GOOS, runtime.GOARCH, assetName)
 	}
 
-	fmt.Fprintf(w, "Downloading jc2aws v%s for %s/%s...\n", latest, runtime.GOOS, runtime.GOARCH)
+	_, _ = fmt.Fprintf(w, "Downloading jc2aws v%s for %s/%s...\n", latest, runtime.GOOS, runtime.GOARCH)
 
 	archivePath, err := downloadFile(ctx, assetURL)
 	if err != nil {
 		return fmt.Errorf("failed to download release: %w", err)
 	}
-	defer os.Remove(archivePath)
 
-	fmt.Fprintln(w, "Verifying checksum...")
+	defer func() { _ = os.Remove(archivePath) }()
+
+	_, _ = fmt.Fprintln(w, "Verifying checksum...")
 
 	if err := verifyChecksum(ctx, rel.Assets, archivePath, assetName); err != nil {
 		return fmt.Errorf("checksum verification failed: %w", err)
@@ -158,16 +175,16 @@ func DownloadAndReplace(ctx context.Context, currentVersion string, w io.Writer)
 		return fmt.Errorf("failed to determine executable path: %w", err)
 	}
 
-	fmt.Fprintf(w, "Replacing %s...\n", exePath)
+	_, _ = fmt.Fprintf(w, "Replacing %s...\n", exePath)
 
 	if err := atomicReplace(exePath, binData); err != nil {
 		return fmt.Errorf("failed to replace binary: %w", err)
 	}
 
 	if currentVersion == "" {
-		fmt.Fprintf(w, "Updated to v%s\n", latest)
+		_, _ = fmt.Fprintf(w, "Updated to v%s\n", latest)
 	} else {
-		fmt.Fprintf(w, "Updated successfully: v%s -> v%s\n", currentVersion, latest)
+		_, _ = fmt.Fprintf(w, "Updated successfully: v%s -> v%s\n", currentVersion, latest)
 	}
 
 	return nil
@@ -184,6 +201,7 @@ func CompareVersions(a, b string) int {
 	if aErr != nil {
 		aMaj, aMin, aPat = 0, 0, 0
 	}
+
 	if bErr != nil {
 		bMaj, bMin, bPat = 0, 0, 0
 	}
@@ -191,9 +209,11 @@ func CompareVersions(a, b string) int {
 	if aMaj != bMaj {
 		return cmp.Compare(aMaj, bMaj)
 	}
+
 	if aMin != bMin {
 		return cmp.Compare(aMin, bMin)
 	}
+
 	return cmp.Compare(aPat, bPat)
 }
 
@@ -222,14 +242,6 @@ func BuildAssetName(version, goos, goarch string) string {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-var httpClient = &http.Client{
-	Transport: &http.Transport{
-		TLSHandshakeTimeout:   10 * time.Second,
-		ResponseHeaderTimeout: 30 * time.Second,
-		ForceAttemptHTTP2:     true,
-	},
-}
-
 func fetchRelease(ctx context.Context, apiURL string) (Release, error) {
 	ctx, cancel := context.WithTimeout(ctx, apiTimeout)
 	defer cancel()
@@ -238,6 +250,7 @@ func fetchRelease(ctx context.Context, apiURL string) (Release, error) {
 	if err != nil {
 		return Release{}, err
 	}
+
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", userAgent)
 
@@ -245,7 +258,8 @@ func fetchRelease(ctx context.Context, apiURL string) (Release, error) {
 	if err != nil {
 		return Release{}, err
 	}
-	defer resp.Body.Close()
+
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return Release{}, fmt.Errorf("GitHub API returned status %d", resp.StatusCode)
@@ -263,6 +277,7 @@ func findAssetURL(assets []Asset, name string) string {
 	if i := slices.IndexFunc(assets, func(a Asset) bool { return a.Name == name }); i >= 0 {
 		return assets[i].BrowserDownloadURL
 	}
+
 	return ""
 }
 
@@ -274,13 +289,15 @@ func downloadFile(ctx context.Context, url string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	req.Header.Set("User-Agent", userAgent)
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("download returned status %d", resp.StatusCode)
@@ -292,12 +309,15 @@ func downloadFile(ctx context.Context, url string) (string, error) {
 	}
 
 	if _, err := io.Copy(tmp, resp.Body); err != nil {
-		tmp.Close()
-		os.Remove(tmp.Name())
+		_ = tmp.Close()
+		_ = os.Remove(tmp.Name())
+
 		return "", err
 	}
+
 	if err := tmp.Close(); err != nil {
-		os.Remove(tmp.Name())
+		_ = os.Remove(tmp.Name())
+
 		return "", fmt.Errorf("failed to write %s: %w", tmp.Name(), err)
 	}
 
@@ -317,13 +337,15 @@ func verifyChecksum(ctx context.Context, assets []Asset, archivePath, assetName 
 	if err != nil {
 		return err
 	}
+
 	req.Header.Set("User-Agent", userAgent)
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("failed to download checksums: %w", err)
 	}
-	defer resp.Body.Close()
+
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("checksum download returned status %d", resp.StatusCode)
@@ -349,20 +371,23 @@ func verifyChecksum(ctx context.Context, assets []Asset, archivePath, assetName 
 func parseChecksumFile(r io.Reader, targetName string) (string, error) {
 	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
-		// Format: "<hex>  <filename>" — the name may carry a leading "*"
+		// Format: "<hex>  <filename>" - the name may carry a leading "*"
 		// (binary-mode marker) or a directory prefix.
 		parts := strings.Fields(scanner.Text())
 		if len(parts) < 2 {
 			continue
 		}
+
 		name := strings.TrimPrefix(parts[len(parts)-1], "*")
 		if filepath.Base(name) == targetName {
 			return parts[0], nil
 		}
 	}
+
 	if err := scanner.Err(); err != nil {
 		return "", fmt.Errorf("error reading checksums: %w", err)
 	}
+
 	return "", fmt.Errorf("checksum for %s not found", targetName)
 }
 
@@ -371,7 +396,8 @@ func hashFile(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+
+	defer func() { _ = f.Close() }()
 
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
@@ -387,9 +413,11 @@ func readLimited(r io.Reader) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	if len(data) > maxBinarySize {
 		return nil, fmt.Errorf("extracted file exceeds %d bytes", maxBinarySize)
 	}
+
 	return data, nil
 }
 
@@ -397,6 +425,7 @@ func extractBinary(archivePath, binaryName string) ([]byte, error) {
 	if strings.HasSuffix(archivePath, ".zip") {
 		return extractZip(archivePath, binaryName)
 	}
+
 	return extractTarGz(archivePath, binaryName)
 }
 
@@ -405,13 +434,15 @@ func extractTarGz(archivePath, binaryName string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+
+	defer func() { _ = f.Close() }()
 
 	gz, err := gzip.NewReader(f)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open gzip: %w", err)
 	}
-	defer gz.Close()
+
+	defer func() { _ = gz.Close() }()
 
 	tr := tar.NewReader(gz)
 	for {
@@ -419,6 +450,7 @@ func extractTarGz(archivePath, binaryName string) ([]byte, error) {
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return nil, fmt.Errorf("error reading tar: %w", err)
 		}
@@ -429,6 +461,7 @@ func extractTarGz(archivePath, binaryName string) ([]byte, error) {
 			if err != nil {
 				return nil, fmt.Errorf("error reading binary from archive: %w", err)
 			}
+
 			return data, nil
 		}
 	}
@@ -441,10 +474,11 @@ func extractZip(archivePath, binaryName string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to open zip: %w", err)
 	}
-	defer r.Close()
+
+	defer func() { _ = r.Close() }()
 
 	for _, f := range r.File {
-		// Only regular files count — a directory entry named like the binary
+		// Only regular files count - a directory entry named like the binary
 		// would otherwise be extracted as zero bytes.
 		if filepath.Base(f.Name) != binaryName || !f.FileInfo().Mode().IsRegular() {
 			continue
@@ -454,11 +488,13 @@ func extractZip(archivePath, binaryName string) ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error opening %s in zip: %w", f.Name, err)
 		}
+
 		data, err := readLimited(rc)
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			return nil, fmt.Errorf("error reading binary from zip: %w", err)
 		}
+
 		return data, nil
 	}
 
@@ -471,6 +507,7 @@ func executablePath() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return filepath.EvalSymlinks(exe)
 }
 
@@ -480,6 +517,7 @@ func atomicReplace(exePath string, data []byte) error {
 	if err != nil {
 		return err
 	}
+
 	mode := info.Mode().Perm()
 
 	newPath := exePath + ".new"
@@ -489,27 +527,31 @@ func atomicReplace(exePath string, data []byte) error {
 	if err := os.WriteFile(newPath, data, mode); err != nil {
 		return fmt.Errorf("failed to write new binary to %s: %w", newPath, err)
 	}
-	// os.WriteFile mode is subject to umask; enforce the intended permissions.
+
+	// os.WriteFile mode is subject to umask. Enforce the intended permissions.
 	if err := os.Chmod(newPath, mode); err != nil {
-		os.Remove(newPath)
+		_ = os.Remove(newPath)
+
 		return fmt.Errorf("failed to set permissions on %s: %w", newPath, err)
 	}
 
 	// Rename the current binary to .old, then the new one into place
 	if err := os.Rename(exePath, oldPath); err != nil {
-		os.Remove(newPath)
+		_ = os.Remove(newPath)
+
 		return fmt.Errorf("failed to move current binary: %w", err)
 	}
 
 	if err := os.Rename(newPath, exePath); err != nil {
 		// Try to restore the old binary
 		_ = os.Rename(oldPath, exePath)
+
 		return fmt.Errorf("failed to move new binary into place: %w", err)
 	}
 
 	// Clean up the old binary. Best effort: on Windows the running executable
 	// cannot be removed, leaving a .old file behind.
-	os.Remove(oldPath)
+	_ = os.Remove(oldPath)
 
 	return nil
 }
@@ -524,6 +566,7 @@ func parseVersion(s string) (major, minor, patch int, err error) {
 	if !ok {
 		return 0, 0, 0, fmt.Errorf("invalid version format: %s", s)
 	}
+
 	minorStr, patchStr, ok := strings.Cut(rest, ".")
 	if !ok {
 		return 0, 0, 0, fmt.Errorf("invalid version format: %s", s)
@@ -533,12 +576,13 @@ func parseVersion(s string) (major, minor, patch int, err error) {
 	if err != nil {
 		return 0, 0, 0, fmt.Errorf("invalid major version: %w", err)
 	}
+
 	minor, err = strconv.Atoi(minorStr)
 	if err != nil {
 		return 0, 0, 0, fmt.Errorf("invalid minor version: %w", err)
 	}
 
-	// Handle pre-release suffixes like "1.0.0-pre" — take only the numeric part
+	// Handle pre-release suffixes like "1.0.0-pre" - take only the numeric part
 	patchStr, _, _ = strings.Cut(patchStr, "-")
 	patch, err = strconv.Atoi(patchStr)
 	if err != nil {
@@ -553,19 +597,16 @@ func parseVersion(s string) (major, minor, patch int, err error) {
 // ---------------------------------------------------------------------------
 
 // SetHTTPClient replaces the package-level HTTP client.
-// Intended for tests only; not safe to call concurrently with an in-flight
+// Intended for tests only. Not safe to call concurrently with an in-flight
 // check or download.
 func SetHTTPClient(c *http.Client) {
 	httpClient = c
 }
 
-// execPathFunc overrides the function used to determine the current
-// executable path. Intended for tests; nil means the real path is used.
-var execPathFunc func() (string, error)
-
 func getExecPath() (string, error) {
 	if execPathFunc != nil {
 		return execPathFunc()
 	}
+
 	return executablePath()
 }
