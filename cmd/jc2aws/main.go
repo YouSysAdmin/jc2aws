@@ -336,6 +336,12 @@ func main() {
 
 // runInteractive launches the interactive TUI wizard.
 func runInteractive(cfg *appConfig) error {
+	// Fail on an unknown --provider like the headless mode does. The wizard
+	// itself would fall back to AWS. Account providers are checked on load.
+	if _, err := resolveProvider(nil); err != nil {
+		return err
+	}
+
 	m := newTuiModel(cfg)
 	p := tea.NewProgram(m)
 

@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/viper"
 
+	"github.com/yousysadmin/jc2aws/internal/cloud"
 	"github.com/yousysadmin/jc2aws/internal/config"
 )
 
@@ -223,5 +224,15 @@ func TestFinishInteractive_OutputErrorIsReturned(t *testing.T) {
 
 	if stdout != "" {
 		t.Errorf("finishInteractive() printed %q after a failed write", stdout)
+	}
+}
+
+func TestRunInteractive_UnknownProviderIsRejected(t *testing.T) {
+	resetViper()
+	t.Cleanup(resetViper)
+	viper.Set(keyProvider, "gcp")
+
+	if err := runInteractive(newTestConfig(nil)); !errors.Is(err, cloud.ErrUnknownProvider) {
+		t.Errorf("runInteractive() error = %v, want %v", err, cloud.ErrUnknownProvider)
 	}
 }
