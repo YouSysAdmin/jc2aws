@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+#### Fixed:
+
+- An account's own `email`, `password` and `mfa_token_secret` now take priority over
+  `default_email`, `default_password` and `default_mfa_token_secret`. The defaults
+  apply only when the account does not set its own value.
+
 ### [5.1.1] 2026-10-23
 
 #### Fixed:

@@ -93,16 +93,45 @@ func TestResolveString_CLIProfileFallsBackToName(t *testing.T) {
 	}
 }
 
-func TestResolveString_ViperDefaultCountsAsSet(t *testing.T) {
-	resetViper()
-	// viper.Set (NOT SetDefault) for config-file defaults - makes IsSet true,
-	// so Viper value wins over account defaults (correct behavior).
-	viper.Set(keyEmail, "default@example.com")
+func TestResolveString_ConfigDefaults(t *testing.T) {
+	conf := &config.Config{
+		DefaultEmail:          "default@example.com",
+		DefaultPassword:       "default-password",
+		DefaultMFATokenSecret: "DEFAULTSECRET",
+	}
+	own := &config.Account{Email: "acc@example.com", Password: "acc-password", MFASecret: "ACCSECRET"}
 
-	acc := &config.Account{Email: "acc@example.com"}
-	got := resolveString(keyEmail, acc)
-	if got != "default@example.com" {
-		t.Errorf("resolveString with viper.Set: want %q (config default), got %q", "default@example.com", got)
+	tests := []struct {
+		name string
+		flag bool
+		acc  *config.Account
+		want [3]string // email, password, mfa
+	}{
+		{"account wins", false, own, [3]string{"acc@example.com", "acc-password", "ACCSECRET"}},
+		{"blank account uses defaults", false, &config.Account{Name: "a"}, [3]string{"default@example.com", "default-password", "DEFAULTSECRET"}},
+		{"no account uses defaults", false, nil, [3]string{"default@example.com", "default-password", "DEFAULTSECRET"}},
+		{"flag wins over both", true, own, [3]string{"flag", "flag", "flag"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resetViper()
+			t.Cleanup(resetViper)
+
+			keys := [3]string{keyEmail, keyPassword, keyMFA}
+			if tt.flag {
+				for _, key := range keys {
+					viper.Set(key, "flag")
+				}
+			}
+
+			applyConfigDefaults(conf)
+
+			for i, key := range keys {
+				if got := resolveString(key, tt.acc); got != tt.want[i] {
+					t.Errorf("resolveString(%q) = %q, want %q", key, got, tt.want[i])
+				}
+			}
+		})
 	}
 }
 

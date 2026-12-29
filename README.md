@@ -194,8 +194,8 @@ The default config file location is `~/.jc2aws.yaml`.
 
 The priority order for values is:
 1. CLI flag / environment variable (highest)
-2. Config file top-level defaults (`default_email`, `default_password`, `default_mfa_token_secret`, `default_format`, `tui_done_action`)
-3. Account-level values from config
+2. Account-level values from config
+3. Config file top-level defaults (`default_email`, `default_password`, `default_mfa_token_secret`, `default_format`, `tui_done_action`), used when the account does not set its own value
 4. Hardcoded defaults (e.g. `duration: 3600`, `output-format: cli`)
 
 Session duration (`session_duration`) is set in seconds per account.

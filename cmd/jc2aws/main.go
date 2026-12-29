@@ -62,6 +62,13 @@ const (
 	keyInteractive   = "interactive"
 	keyConfig        = "config"
 	keyTUIDoneAction = "tui-done-action"
+
+	// Config-file defaults that an account may override. They live under keys
+	// of their own, because a value stored under the flag's key would count as
+	// explicitly set and win over the account.
+	keyDefaultEmail    = "defaults.email"
+	keyDefaultPassword = "defaults.password"
+	keyDefaultMFA      = "defaults.mfa"
 )
 
 // defaultDuration default credential duration in seconds.
@@ -71,15 +78,19 @@ const defaultDuration = 3600
 // Account-aware value resolution
 // ---------------------------------------------------------------------------
 
-// resolveString returns the Viper value for the given key if it was explicitly
-// set (flag, env var, or config-file default).
-// Otherwise, it falls back to the account value.
-// This keeps account defaults at the lowest priority without mutating Viper state.
+// resolveString returns the value for the given key, taking the first one set:
+// the flag or env var, the account value, the config-file default.
 func resolveString(key string, acc *config.Account) string {
 	if viper.IsSet(key) {
 		return viper.GetString(key)
 	}
 
+	return cmp.Or(accountString(key, acc), configDefault(key))
+}
+
+// accountString returns the account's own value for the given key, or "" when
+// there is no account or it does not set one.
+func accountString(key string, acc *config.Account) string {
 	if acc == nil {
 		return ""
 	}
@@ -98,14 +109,52 @@ func resolveString(key string, acc *config.Account) string {
 	case keyProvider:
 		return acc.Provider
 	case keyCLIProfile:
-		if acc.CLIProfile != "" {
-			return acc.CLIProfile
-		}
-
-		return acc.Name
+		return cmp.Or(acc.CLIProfile, acc.Name)
 	}
 
 	return ""
+}
+
+// configDefault returns the config-file default for the given key, or "" for a
+// key that has none.
+func configDefault(key string) string {
+	switch key {
+	case keyEmail:
+		return viper.GetString(keyDefaultEmail)
+	case keyPassword:
+		return viper.GetString(keyDefaultPassword)
+	case keyMFA:
+		return viper.GetString(keyDefaultMFA)
+	}
+
+	return ""
+}
+
+// applyConfigDefaults feeds the config file's top-level settings into Viper.
+//
+// The email, password and MFA defaults rank below the account, see
+// resolveString. The other settings have no account-level counterpart, so they
+// go under the flag's own key, guarded by !IsSet to keep flags and env vars on
+// top.
+//
+// NOTE: Do NOT use viper.SetDefault for output-format and duration. Cobra flag
+// defaults are picked up by viper.BindPFlags but do NOT make viper.IsSet true.
+func applyConfigDefaults(c *config.Config) {
+	viper.Set(keyDefaultEmail, c.DefaultEmail)
+	viper.Set(keyDefaultPassword, c.DefaultPassword)
+	viper.Set(keyDefaultMFA, c.DefaultMFATokenSecret)
+
+	if c.NoUpdateCheck && !viper.IsSet(keyNoUpdateCheck) {
+		viper.Set(keyNoUpdateCheck, true)
+	}
+
+	if c.DefaultFormat != "" && !viper.IsSet(keyOutputFormat) {
+		viper.Set(keyOutputFormat, c.DefaultFormat)
+	}
+
+	if c.TUIDoneAction != "" && !viper.IsSet(keyTUIDoneAction) {
+		viper.Set(keyTUIDoneAction, c.TUIDoneAction)
+	}
 }
 
 // resolveDuration returns the duration from user provided via flags if set, otherwise
@@ -193,38 +242,7 @@ func main() {
 			}
 
 			cfg.config = cfgFile
-
-			// NOTE: Do NOT use `viper.SetDefault` for `output-format` and `duration`.
-			// Cobra flag defaults (set via `flags.StringP` / `flags.IntP`) are
-			// picked up by `viper.BindPFlags` but do NOT make `viper.IsSet()` true.
-
-			// Feed config-file top-level defaults into Viper via Set so they
-			// make viper.IsSet() return true and take priority over account
-			// defaults in resolveString/resolveDuration. The !IsSet guard
-			// ensures flags and env vars (higher priority) are not overwritten.
-			if cfgFile.DefaultEmail != "" && !viper.IsSet(keyEmail) {
-				viper.Set(keyEmail, cfgFile.DefaultEmail)
-			}
-
-			if cfgFile.DefaultPassword != "" && !viper.IsSet(keyPassword) {
-				viper.Set(keyPassword, cfgFile.DefaultPassword)
-			}
-
-			if cfgFile.DefaultMFATokenSecret != "" && !viper.IsSet(keyMFA) {
-				viper.Set(keyMFA, cfgFile.DefaultMFATokenSecret)
-			}
-
-			if cfgFile.NoUpdateCheck && !viper.IsSet(keyNoUpdateCheck) {
-				viper.Set(keyNoUpdateCheck, true)
-			}
-
-			if cfgFile.DefaultFormat != "" && !viper.IsSet(keyOutputFormat) {
-				viper.Set(keyOutputFormat, cfgFile.DefaultFormat)
-			}
-
-			if cfgFile.TUIDoneAction != "" && !viper.IsSet(keyTUIDoneAction) {
-				viper.Set(keyTUIDoneAction, cfgFile.TUIDoneAction)
-			}
+			applyConfigDefaults(cfgFile)
 
 			return nil
 		},
