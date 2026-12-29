@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Writing a profile no longer rewrites the rest of `~/.aws/config`, `~/.aws/credentials`
   and `~/.alibabacloud/credentials`. Nested blocks such as `s3 =` were flattened, quotes
   stripped and comments moved.
-- `--version` works in binaries installed with `go install`.
+- `--version` works in builds without ldflags.
 - An AWS STS response without credentials is an error instead of a profile with empty keys.
 - The MFA token or secret is masked while typing in the TUI.
 - Typing a filter in the TUI moves the cursor to the first match.
