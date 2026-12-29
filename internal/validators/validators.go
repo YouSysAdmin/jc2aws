@@ -38,8 +38,17 @@ const (
 	KeyRegion      = "region"
 )
 
+// Credential output formats.
+const (
+	FormatCLI       = "cli"
+	FormatCLIStdout = "cli-stdout"
+	FormatEnv       = "env"
+	FormatEnvStdout = "env-stdout"
+	FormatShell     = "shell"
+)
+
 // OutputFormats lists the supported credential output formats.
-var OutputFormats = []string{"cli", "cli-stdout", "env", "env-stdout", "shell"}
+var OutputFormats = []string{FormatCLI, FormatCLIStdout, FormatEnv, FormatEnvStdout, FormatShell}
 
 // validatorMap contains the provider-independent validator functions.
 var validatorMap = map[string]func(input string) error{

@@ -102,11 +102,7 @@ func validateIAMARN(s, resourcePrefix string) error {
 
 // ValidateRegion reports whether s is one of the known AWS regions.
 func (p *Provider) ValidateRegion(s string) error {
-	if !slices.Contains(RegionsList, s) {
-		return fmt.Errorf("invalid region %q for AWS", s)
-	}
-
-	return nil
+	return cloud.ValidateRegionInList(p, s)
 }
 
 // toSTSInput converts the provider-neutral input into the official AWS SDK

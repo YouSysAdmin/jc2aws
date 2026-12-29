@@ -34,8 +34,8 @@ const (
 // not provided or was rejected.
 var ErrMFARequired = errors.New("jumpcloud requires an MFA code (missing or invalid OTP)")
 
-// xsfrResponse Jumpcloud XSRF respose structure
-type xsfrResponse struct {
+// xsrfResponse Jumpcloud XSRF response structure
+type xsrfResponse struct {
 	Token string `json:"xsrf"`
 }
 
@@ -82,7 +82,7 @@ type JumpCloud struct {
 	// Maximal request timeout for all request
 	MaxRequestTimeout int
 
-	// Coockies store
+	// Cookies store
 	cookies []*http.Cookie
 
 	// XSRF token
@@ -253,7 +253,7 @@ func (jc *JumpCloud) getXSRFToken(ctx context.Context) error {
 		return fmt.Errorf("xsrf endpoint returned status %d", resp.StatusCode)
 	}
 
-	var xsrf xsfrResponse
+	var xsrf xsrfResponse
 	if err := json.Unmarshal(respBody, &xsrf); err != nil {
 		return fmt.Errorf("cannot decode xsrf response: %w", err)
 	}

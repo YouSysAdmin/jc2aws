@@ -166,25 +166,25 @@ func applyShellOptions(cmd *cobra.Command, cfg *appConfig) {
 	envAllowed := !flags.Changed(keyOutputFormat) && !flags.Changed(keyShell)
 
 	if v := os.Getenv("J2A_SHELL"); (v == "true" || v == "1") && envAllowed {
-		viper.Set(keyOutputFormat, "shell")
+		viper.Set(keyOutputFormat, validators.FormatShell)
 	}
 
 	if v := os.Getenv("J2A_SHELL_SCRIPT"); v != "" {
 		cfg.shellScript = v
 		if envAllowed {
-			viper.Set(keyOutputFormat, "shell")
+			viper.Set(keyOutputFormat, validators.FormatShell)
 		}
 	}
 
 	// -s / --shell is a convenience alias for --output-format=shell
 	if flags.Changed(keyShell) && viper.GetBool(keyShell) {
-		viper.Set(keyOutputFormat, "shell")
+		viper.Set(keyOutputFormat, validators.FormatShell)
 	}
 
 	// --shell-script implies the shell output format
 	if flags.Changed(keyShellScript) {
 		cfg.shellScript = viper.GetString(keyShellScript)
-		viper.Set(keyOutputFormat, "shell")
+		viper.Set(keyOutputFormat, validators.FormatShell)
 	}
 }
 
@@ -231,7 +231,7 @@ func main() {
 	viper.AutomaticEnv()
 
 	// Explicit env var bindings for names that don't match the flag -> env
-	// for backward compatibly.
+	// for backward compatibility.
 	if err := viper.BindEnv(keyRegion, "J2A_REGION", "J2A_AWS_REGION"); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: failed to bind env var for %s: %v\n", keyRegion, err)
 		os.Exit(1)
@@ -317,7 +317,7 @@ func main() {
 	flags.StringP(keyRegion, "r", "", "Cloud region")
 	flags.IntP(keyDuration, "d", defaultDuration, "Credential expiration time in seconds")
 	flags.StringP(keyAccount, "a", "", "Account name from config")
-	flags.StringP(keyOutputFormat, "f", "cli", "Credential output format (cli, env, cli-stdout, env-stdout, shell)")
+	flags.StringP(keyOutputFormat, "f", validators.FormatCLI, "Credential output format (cli, env, cli-stdout, env-stdout, shell)")
 	flags.String(keyProvider, "", "Cloud provider (aws, alibaba)")
 	flags.String(keyCLIProfile, "", "Cloud CLI profile name")
 	flags.String(keyAwsCliProfile, "", "Deprecated: use --cli-profile-name")
@@ -416,14 +416,14 @@ func finishInteractive(cfg *appConfig, fm tuiModel) error {
 
 	// Stdout formats: the credentials themselves are the output and already make
 	// success obvious, so no extra summary is printed.
-	if format == "cli-stdout" || format == "env-stdout" {
+	if format == validators.FormatCLIStdout || format == validators.FormatEnvStdout {
 		return outputCredentials(fm.provider, *fm.credResult, format, profileName)
 	}
 
 	summary := fm.accountInfoText()
 
 	// Shell: summary to stderr (stdout belongs to the subshell), then launch.
-	if format == "shell" {
+	if format == validators.FormatShell {
 		fmt.Fprint(os.Stderr, summary)
 
 		return launchShell(fm.provider, *fm.credResult, cfg.shellScript)
@@ -531,7 +531,7 @@ func runHeadless(cfg *appConfig) error {
 	}
 
 	// Handle output
-	if format == "shell" {
+	if format == validators.FormatShell {
 		return launchShell(prov, cred, cfg.shellScript)
 	}
 

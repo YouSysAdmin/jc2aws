@@ -129,8 +129,6 @@ func (m selectModel) Size() (width, height int) {
 // Update
 // ---------------------------------------------------------------------------
 
-func (m selectModel) Init() tea.Cmd { return nil }
-
 func (m selectModel) Update(msg tea.Msg) (selectModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:

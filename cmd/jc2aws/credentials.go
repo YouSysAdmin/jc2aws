@@ -16,6 +16,7 @@ import (
 	"github.com/yousysadmin/jc2aws/internal/cloud"
 	"github.com/yousysadmin/jc2aws/internal/jumpcloud"
 	"github.com/yousysadmin/jc2aws/internal/totp"
+	"github.com/yousysadmin/jc2aws/internal/validators"
 )
 
 // stsTimeout bounds the exchange of the SAML assertion, retries included.
@@ -177,7 +178,7 @@ func outputCredentials(p cloud.Provider, cred cloud.Credentials, format, profile
 	}
 
 	switch format {
-	case "cli":
+	case validators.FormatCLI:
 		// Every file is rendered before any is written, so a rendering failure
 		// cannot leave a half-updated set of profiles behind.
 		files, err := p.CLIFiles(homeDir, profileName, cred)
@@ -196,13 +197,13 @@ func outputCredentials(p cloud.Provider, cred cloud.Credentials, format, profile
 			}
 		}
 
-	case "env":
+	case validators.FormatEnv:
 		filePath := filepath.Join(homeDir, ".jc2aws.env")
 		if err := writeSecretFile(filePath, []byte(cloud.EnvString(p, cred))); err != nil {
 			return fmt.Errorf("failed to write env file: %w", err)
 		}
 
-	case "cli-stdout":
+	case validators.FormatCLIStdout:
 		c, err := p.StdoutProfile(profileName, cred)
 		if err != nil {
 			return fmt.Errorf("failed to prepare %s credentials: %w", p.Info().DisplayName, err)
@@ -212,7 +213,7 @@ func outputCredentials(p cloud.Provider, cred cloud.Credentials, format, profile
 			return err
 		}
 
-	case "env-stdout":
+	case validators.FormatEnvStdout:
 		if _, err := io.WriteString(os.Stdout, cloud.EnvString(p, cred)); err != nil {
 			return err
 		}

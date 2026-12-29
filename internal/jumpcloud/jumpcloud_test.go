@@ -265,7 +265,7 @@ func TestXSRFResponseParsing(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var xsrfData xsfrResponse
+			var xsrfData xsrfResponse
 			err := json.Unmarshal([]byte(tt.jsonData), &xsrfData)
 
 			if (err != nil) != tt.wantErr {

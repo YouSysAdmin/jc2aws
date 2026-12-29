@@ -58,7 +58,7 @@ func (m choiceModel) View() string {
 		}
 	}
 
-	b.WriteString("\n" + hintStyle.Render("\u2191/\u2193 navigate  enter select  esc reset") + "\n")
+	b.WriteString("\n" + hintStyle.Render("\u2191/\u2193 navigate  enter select  esc restart") + "\n")
 
 	return b.String()
 }

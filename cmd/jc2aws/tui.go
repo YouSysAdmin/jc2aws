@@ -12,6 +12,7 @@ import (
 	"github.com/yousysadmin/jc2aws/internal/cloud"
 	"github.com/yousysadmin/jc2aws/internal/cloud/providers"
 	"github.com/yousysadmin/jc2aws/internal/config"
+	"github.com/yousysadmin/jc2aws/internal/validators"
 )
 
 // ---------------------------------------------------------------------------
@@ -292,10 +293,10 @@ func (m *tuiModel) initStep() {
 
 		format := m.resolveOutputFormat()
 		switch format {
-		case "shell":
+		case validators.FormatShell:
 			// Shell launches post-TUI. Show result and wait for any key.
 			m.compType = compAwaitKey
-		case "cli-stdout", "env-stdout":
+		case validators.FormatCLIStdout, validators.FormatEnvStdout:
 			// Stdout formats: immediately quit. Output prints post-TUI.
 			m.done = true
 			m.compType = compNone
@@ -396,7 +397,7 @@ func (m tuiModel) preset(id stepID) (display string, ok bool) {
 	case stepOutputFormat:
 		return viper.GetString(keyOutputFormat), viper.IsSet(keyOutputFormat)
 	case stepCLIProfile:
-		if format := m.resolveOutputFormat(); format != "cli" && format != "cli-stdout" {
+		if format := m.resolveOutputFormat(); format != validators.FormatCLI && format != validators.FormatCLIStdout {
 			return "(n/a)", true
 		}
 	}
@@ -441,7 +442,7 @@ func displayValue(id stepID, val string) string {
 
 // resolveOutputFormat returns the effective output format.
 // When the flag was not explicitly set (via flag, env, or config), prefer the
-// interactive value over the Viper default ("cli") so that the user's TUI
+// interactive value over the Viper default (validators.FormatCLI) so that the user's TUI
 // selection takes effect.
 func (m tuiModel) resolveOutputFormat() string {
 	if viper.IsSet(keyOutputFormat) {

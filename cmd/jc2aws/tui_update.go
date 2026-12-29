@@ -5,6 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/yousysadmin/jc2aws/internal/validators"
 	"github.com/yousysadmin/jc2aws/pkg"
 	"github.com/yousysadmin/jc2aws/pkg/update"
 )
@@ -43,7 +44,7 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// ESC restarts the wizard from any interactive step (not during fetch).
 		if msg.String() == "esc" {
 			switch m.compType {
-			case "select", "input", "choice", "await-key":
+			case compSelect, compInput, compChoice, compAwaitKey:
 				nm := m.restart()
 
 				return nm, nm.initCmd()
@@ -83,7 +84,7 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 
 	switch m.compType {
-	case "select":
+	case compSelect:
 		m.selectComp, cmd = m.selectComp.Update(msg)
 		if item, ok := m.selectComp.Selected(); ok {
 			m.handleSelectResult(item, m.selectComp.chosen)
@@ -93,7 +94,7 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return m, cmd
 
-	case "input":
+	case compInput:
 		m.inputComp, cmd = m.inputComp.Update(msg)
 		if m.inputComp.IsSubmitted() {
 			m.handleInputResult(m.inputComp.Value())
@@ -103,7 +104,7 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return m, cmd
 
-	case "choice":
+	case compChoice:
 		m.choiceComp, cmd = m.choiceComp.Update(msg)
 		if m.choiceComp.IsChosen() {
 			return m.handleChoiceResult()
@@ -111,12 +112,12 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return m, cmd
 
-	case "spinner":
+	case compSpinner:
 		m.spinner, cmd = m.spinner.Update(msg)
 
 		return m, cmd
 
-	case "await-key":
+	case compAwaitKey:
 		// Any non-esc keypress exits (esc is handled above as restart).
 		if _, ok := msg.(tea.KeyPressMsg); ok {
 			m.done = true
@@ -244,11 +245,11 @@ func (m tuiModel) writeOutput() tea.Cmd {
 
 	return func() tea.Msg {
 		switch format {
-		case "shell":
+		case validators.FormatShell:
 			// Shell launch happens after TUI exits. Nothing to write now.
 			return outputResultMsg{}
 
-		case "cli-stdout", "env-stdout":
+		case validators.FormatCLIStdout, validators.FormatEnvStdout:
 			// Always defer stdout output to post-TUI (real stdout).
 			return outputResultMsg{}
 

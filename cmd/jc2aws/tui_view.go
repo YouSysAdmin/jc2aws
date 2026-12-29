@@ -1,14 +1,16 @@
 package main
 
 import (
-	tea "charm.land/bubbletea/v2"
 	"cmp"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/yousysadmin/jc2aws/internal/validators"
 )
 
 // doneErrorMaxRows caps a provider error on the done screen. STS errors are
@@ -36,8 +38,7 @@ func (m tuiModel) render() string {
 	content := m.viewContent()
 
 	// Make content panel fill remaining width
-	contentWidth := max(m.width-sidebarWidth-4, 30) // border + padding
-	panelHeight := max(m.height-2, 0)
+	contentWidth, panelHeight := m.contentPane()
 
 	return lipgloss.JoinHorizontal(
 		lipgloss.Top,
@@ -112,11 +113,18 @@ func (m tuiModel) viewBanner() string {
 	return banner
 }
 
+// contentPane returns the outer size of the content pane, which takes whatever
+// the sidebar leaves.
+func (m tuiModel) contentPane() (width, height int) {
+	return max(m.width-sidebarWidth-4, 30), max(m.height-2, 0) // border + padding
+}
+
 // contentBox returns the text area available to the active component: the
 // content pane less its padding and less whatever the banner occupies.
 func (m tuiModel) contentBox() (width, height int) {
-	width = max(m.width-sidebarWidth-4, 30) - 4 // contentStyle Padding(1, 2)
-	height = max(m.height-2, 0) - 2
+	width, height = m.contentPane()
+	width -= 4 // contentStyle Padding(1, 2)
+	height -= 2
 
 	if banner := m.viewBanner(); banner != "" {
 		// The banner ends in a blank line that the component's first row does
@@ -143,21 +151,21 @@ func (m tuiModel) viewContent() string {
 	banner := m.viewBanner()
 
 	switch m.compType {
-	case "select":
+	case compSelect:
 		return banner + m.selectComp.View()
-	case "input":
+	case compInput:
 		return banner + m.inputComp.View()
-	case "choice":
+	case compChoice:
 		if m.current == stepConfirm {
 			return banner + m.viewSummary() + "\n" + m.choiceComp.View()
 		}
 
 		// Done state: show result + summary + menu
 		return banner + m.viewDoneResult() + "\n" + m.viewSummary() + "\n" + m.choiceComp.View()
-	case "spinner":
+	case compSpinner:
 		return banner + "\n" + m.spinner.View() + " Authenticating with JumpCloud...\n\n" +
 			hintStyle.Render("This may take a few seconds")
-	case "await-key":
+	case compAwaitKey:
 		return banner + m.viewDoneResult() + "\n" + m.viewSummary() + "\n" +
 			hintStyle.Render("press any key to continue  esc restart")
 	}
@@ -236,7 +244,7 @@ func (m tuiModel) viewDoneResult() string {
 		var details strings.Builder
 
 		switch format {
-		case "shell":
+		case validators.FormatShell:
 			details.WriteString(successBannerStyle.Render("\u2713 Credentials obtained \u2014 shell will launch on exit") + "\n\n")
 		default:
 			details.WriteString(successBannerStyle.Render("\u2713 Credentials saved successfully") + "\n\n")

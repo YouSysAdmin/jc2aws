@@ -152,11 +152,11 @@ func buildOutputFormatSelect(p cloud.Provider) selectModel {
 	}
 
 	items := []selectItem{
-		{name: "cli", description: cliDescription},
-		{name: "env", description: "Write to ~/.jc2aws.env"},
-		{name: "cli-stdout", description: "Print " + vendor + " CLI credentials to stdout"},
-		{name: "env-stdout", description: "Print environment variables to stdout"},
-		{name: "shell", description: "Launch a shell with " + vendor + " credentials as env vars"},
+		{name: validators.FormatCLI, description: cliDescription},
+		{name: validators.FormatEnv, description: "Write to ~/.jc2aws.env"},
+		{name: validators.FormatCLIStdout, description: "Print " + vendor + " CLI credentials to stdout"},
+		{name: validators.FormatEnvStdout, description: "Print environment variables to stdout"},
+		{name: validators.FormatShell, description: "Launch a shell with " + vendor + " credentials as env vars"},
 	}
 
 	return newSelectModel("Select output format:", items)
