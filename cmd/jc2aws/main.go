@@ -349,6 +349,12 @@ func runInteractive(cfg *appConfig) error {
 		return nil
 	}
 
+	return finishInteractive(cfg, fm)
+}
+
+// finishInteractive reports the wizard's result once the terminal is back to
+// normal: it prints the output deferred by the TUI or returns the error.
+func finishInteractive(cfg *appConfig, fm tuiModel) error {
 	// ctrl+c abort - exit immediately, no shell, no error
 	if fm.quitting {
 		return nil
@@ -361,6 +367,11 @@ func runInteractive(cfg *appConfig) error {
 
 	if fm.credResult == nil {
 		return nil
+	}
+
+	// The files were not written, so this must not end in a success summary.
+	if fm.outputErr != nil {
+		return fmt.Errorf("output error: %w", fm.outputErr)
 	}
 
 	format := fm.resolveOutputFormat()

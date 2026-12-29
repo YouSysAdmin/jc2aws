@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/spf13/viper"
@@ -204,5 +205,23 @@ func TestAppConfigDefaults(t *testing.T) {
 
 	if cfg.update {
 		t.Error("update should be false by default")
+	}
+}
+
+func TestFinishInteractive_OutputErrorIsReturned(t *testing.T) {
+	resetViper()
+	t.Cleanup(resetViper)
+
+	cred := testCred()
+	wantErr := errors.New("disk full")
+	m := tuiModel{appCfg: newTestConfig(nil), provider: testProvider(), credResult: &cred, outputErr: wantErr, done: true}
+
+	stdout, err := captureStdout(t, func() error { return finishInteractive(m.appCfg, m) })
+	if !errors.Is(err, wantErr) {
+		t.Errorf("finishInteractive() error = %v, want %v", err, wantErr)
+	}
+
+	if stdout != "" {
+		t.Errorf("finishInteractive() printed %q after a failed write", stdout)
 	}
 }
