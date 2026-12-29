@@ -180,3 +180,13 @@ func TestGetSamlMissingSAMLInput(t *testing.T) {
 		t.Errorf("expected SAMLResponse-not-found error, got: %v", err)
 	}
 }
+
+func TestMergeCookiesReplacesRotated(t *testing.T) {
+	got := mergeCookies(
+		[]*http.Cookie{{Name: "session", Value: "old"}, {Name: "xsrf", Value: "x"}},
+		[]*http.Cookie{{Name: "session", Value: "new"}},
+	)
+	if len(got) != 2 || got[0].Value != "x" || got[1].Value != "new" {
+		t.Errorf("mergeCookies() = %v, want xsrf and the new session", got)
+	}
+}

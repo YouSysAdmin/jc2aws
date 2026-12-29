@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -213,9 +214,19 @@ func (jc *JumpCloud) auth(ctx context.Context) error {
 	}
 
 	// Keep any session cookies issued or rotated by the auth step.
-	jc.cookies = append(jc.cookies, resp.Cookies()...)
+	jc.cookies = mergeCookies(jc.cookies, resp.Cookies())
 
 	return nil
+}
+
+// mergeCookies adds fresh to old. A cookie issued again replaces the old one,
+// otherwise both values would be sent.
+func mergeCookies(old, fresh []*http.Cookie) []*http.Cookie {
+	kept := slices.DeleteFunc(slices.Clone(old), func(o *http.Cookie) bool {
+		return slices.ContainsFunc(fresh, func(f *http.Cookie) bool { return f.Name == o.Name })
+	})
+
+	return append(kept, fresh...)
 }
 
 // isMFARequired reports whether the auth response indicates a pending MFA challenge.
