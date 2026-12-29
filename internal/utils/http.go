@@ -18,6 +18,7 @@ const maxResponseBodySize = 10 << 20 // 10 MiB
 
 var httpClient = &http.Client{
 	Transport: &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{
 			Timeout: 30 * time.Second,
 		}).DialContext,

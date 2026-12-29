@@ -71,6 +71,7 @@ type CheckResult struct {
 // httpClient is shared by the release API, checksum and download requests.
 var httpClient = &http.Client{
 	Transport: &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
 		TLSHandshakeTimeout:   10 * time.Second,
 		ResponseHeaderTimeout: 30 * time.Second,
 		ForceAttemptHTTP2:     true,

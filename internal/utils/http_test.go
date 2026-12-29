@@ -235,3 +235,10 @@ func TestRequestInvalidURL(t *testing.T) {
 		t.Error("Expected error for invalid URL, got nil")
 	}
 }
+
+func TestHTTPClientUsesProxyFromEnvironment(t *testing.T) {
+	tr, ok := httpClient.Transport.(*http.Transport)
+	if !ok || tr.Proxy == nil {
+		t.Error("httpClient ignores HTTP_PROXY and HTTPS_PROXY")
+	}
+}

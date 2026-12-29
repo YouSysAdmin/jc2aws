@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An account's own `email`, `password` and `mfa_token_secret` now take priority over
   `default_email`, `default_password` and `default_mfa_token_secret`. The defaults
   apply only when the account does not set its own value.
+- `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` are now honoured for JumpCloud and update requests.
 - An unknown `--provider` in interactive mode is now an error instead of a silent fallback to AWS.
 - The TUI reported success and exited with code 0 when writing the credential files failed.
 - `--update` on Windows failed to unpack the release archive.
