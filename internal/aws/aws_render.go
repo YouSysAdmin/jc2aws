@@ -1,81 +1,41 @@
 package aws
 
 import (
-	"bytes"
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"time"
 
-	"gopkg.in/ini.v1"
-
 	"github.com/yousysadmin/jc2aws/internal/cloud"
+	"github.com/yousysadmin/jc2aws/internal/inifile"
 )
 
 // renderCredentialsINI renders an ~/.aws/credentials file with profileName set
-// to the given credentials. When inputIniFile exists its other profiles are
-// loaded and preserved. The named profile is replaced in place.
+// to the given credentials. When inputIniFile exists the rest of its content is
+// preserved.
 func renderCredentialsINI(profileName, inputIniFile string, cred cloud.Credentials) ([]byte, error) {
-	if profileName == "" {
-		profileName = DefaultAwsProfileName
+	pairs := []inifile.Pair{
+		{Key: "aws_access_key_id", Value: cred.AccessKeyID},
+		{Key: "aws_secret_access_key", Value: cred.SecretAccessKey},
+		{Key: "aws_session_token", Value: cred.SessionToken},
 	}
-
-	profile, err := ini.LooseLoad(inputIniFile)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load %s: %w", inputIniFile, err)
-	}
-
-	// NewSection returns the existing section when one already carries this
-	// name, which is what overwrites our profile while leaving others intact.
-	section, err := profile.NewSection(profileName)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create profile section %q: %w", profileName, err)
-	}
-
-	section.Key("aws_access_key_id").SetValue(cred.AccessKeyID)
-	section.Key("aws_secret_access_key").SetValue(cred.SecretAccessKey)
-	section.Key("aws_session_token").SetValue(cred.SessionToken)
 	if cred.Expiration != nil {
-		section.Key("expiration").SetValue(cred.Expiration.Format(time.RFC3339))
+		pairs = append(pairs, inifile.Pair{Key: "expiration", Value: cred.Expiration.Format(time.RFC3339)})
 	}
 
-	var buf bytes.Buffer
-	if _, err := profile.WriteTo(&buf); err != nil {
-		return nil, fmt.Errorf("failed to render credentials file: %w", err)
-	}
-
-	return buf.Bytes(), nil
+	return inifile.SetFile(inputIniFile, cmp.Or(profileName, DefaultAwsProfileName), pairs)
 }
 
 // renderConfigINI renders an ~/.aws/config file with profileName set to the
-// credential region. When inputIniFile exists its other profiles are loaded and
-// preserved. The named profile is replaced in place.
+// credential region. When inputIniFile exists the rest of its content is
+// preserved.
 func renderConfigINI(profileName, inputIniFile string, cred cloud.Credentials) ([]byte, error) {
-	if profileName == "" {
-		profileName = DefaultAwsProfileName
+	section := cmp.Or(profileName, DefaultAwsProfileName)
+	if section != DefaultAwsProfileName {
+		section = "profile " + section
 	}
 
-	if profileName != DefaultAwsProfileName {
-		profileName = "profile " + profileName
-	}
-
-	profile, err := ini.LooseLoad(inputIniFile)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load %s: %w", inputIniFile, err)
-	}
-
-	section, err := profile.NewSection(profileName)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create profile section %q: %w", profileName, err)
-	}
-
-	section.Key("region").SetValue(cred.Region)
-
-	var buf bytes.Buffer
-	if _, err := profile.WriteTo(&buf); err != nil {
-		return nil, fmt.Errorf("failed to render config file: %w", err)
-	}
-
-	return buf.Bytes(), nil
+	return inifile.SetFile(inputIniFile, section, []inifile.Pair{{Key: "region", Value: cred.Region}})
 }
 
 // CLIFiles renders ~/.aws/credentials and ~/.aws/config, in that order, merging

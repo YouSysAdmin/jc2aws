@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An account's own `email`, `password` and `mfa_token_secret` now take priority over
   `default_email`, `default_password` and `default_mfa_token_secret`. The defaults
   apply only when the account does not set its own value.
+- Writing a profile no longer rewrites the rest of `~/.aws/config`, `~/.aws/credentials`
+  and `~/.alibabacloud/credentials`. Nested blocks such as `s3 =` were flattened, quotes
+  stripped and comments moved.
 
 ### [5.1.1] 2026-10-23
 

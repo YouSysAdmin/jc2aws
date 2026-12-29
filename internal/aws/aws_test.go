@@ -2,6 +2,8 @@ package aws
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -183,10 +185,10 @@ func TestRenderCredentialsINI(t *testing.T) {
 		},
 			args: args{profileName: "default"},
 			want: fmt.Appendf(nil, `[default]
-aws_access_key_id     = TEST_ACCESS_KEY_ID
+aws_access_key_id = TEST_ACCESS_KEY_ID
 aws_secret_access_key = TEST_SECRET_ACCESS_KEY
-aws_session_token     = TEST_SESSION_TOKEN
-expiration            = %s
+aws_session_token = TEST_SESSION_TOKEN
+expiration = %s
 `, timeNow.Format(time.RFC3339))},
 		{name: "empty profile name falls back to default", fields: fields{
 			AccessKeyID:     "TEST_ACCESS_KEY_ID",
@@ -196,10 +198,10 @@ expiration            = %s
 		},
 			args: args{profileName: ""},
 			want: fmt.Appendf(nil, `[default]
-aws_access_key_id     = TEST_ACCESS_KEY_ID
+aws_access_key_id = TEST_ACCESS_KEY_ID
 aws_secret_access_key = TEST_SECRET_ACCESS_KEY
-aws_session_token     = TEST_SESSION_TOKEN
-expiration            = %s
+aws_session_token = TEST_SESSION_TOKEN
+expiration = %s
 `, timeNow.Format(time.RFC3339))},
 		{name: "nil expiration omits the key", fields: fields{
 			AccessKeyID:     "TEST_ACCESS_KEY_ID",
@@ -209,9 +211,9 @@ expiration            = %s
 		},
 			args: args{profileName: "default"},
 			want: []byte(`[default]
-aws_access_key_id     = TEST_ACCESS_KEY_ID
+aws_access_key_id = TEST_ACCESS_KEY_ID
 aws_secret_access_key = TEST_SECRET_ACCESS_KEY
-aws_session_token     = TEST_SESSION_TOKEN
+aws_session_token = TEST_SESSION_TOKEN
 `)},
 	}
 	for _, tt := range tests {
@@ -387,5 +389,22 @@ func TestAssumeRoleWithSAMLErrorHandling(t *testing.T) {
 	_, err := New().AssumeRoleWithSAML(t.Context(), input)
 	if err == nil {
 		t.Error("Expected error for invalid input, got nil")
+	}
+}
+
+func TestRenderConfigINIPreservesNestedBlocks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	existing := "[default]\nregion = us-east-1\ns3 =\n  max_concurrent_requests = 20\n"
+	if err := os.WriteFile(path, []byte(existing), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := renderConfigINI("new", path, cloud.Credentials{Region: "eu-west-1"})
+	if err != nil {
+		t.Fatalf("renderConfigINI() error = %v", err)
+	}
+
+	if want := existing + "\n[profile new]\nregion = eu-west-1\n"; string(got) != want {
+		t.Errorf("renderConfigINI() = %q, want %q", got, want)
 	}
 }

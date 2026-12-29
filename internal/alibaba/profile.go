@@ -2,6 +2,7 @@ package alibaba
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,9 +11,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"gopkg.in/ini.v1"
-
 	"github.com/yousysadmin/jc2aws/internal/cloud"
+	"github.com/yousysadmin/jc2aws/internal/inifile"
 )
 
 // aliyunStsMode is the aliyun CLI authentication mode for STS tokens.
@@ -235,36 +235,17 @@ func fillStsProfile(entry map[string]json.RawMessage, profileName string, cred c
 }
 
 // ToCredentialsFile renders ~/.alibabacloud/credentials with profileName as a
-// type=sts section, preserving any other sections found in inputIniFile.
+// type=sts section, preserving the rest of inputIniFile.
 func ToCredentialsFile(profileName, inputIniFile string, cred cloud.Credentials) ([]byte, error) {
-	if profileName == "" {
-		profileName = DefaultProfileName
+	pairs := []inifile.Pair{
+		{Key: "type", Value: "sts"},
+		{Key: "access_key_id", Value: cred.AccessKeyID},
+		{Key: "access_key_secret", Value: cred.SecretAccessKey},
+		{Key: "security_token", Value: cred.SessionToken},
 	}
-
-	profile, err := ini.LooseLoad(inputIniFile)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load %s: %w", inputIniFile, err)
-	}
-
-	// NewSection returns the existing section when one already carries this
-	// name, which is what overwrites our profile while leaving others intact.
-	section, err := profile.NewSection(profileName)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create profile section %q: %w", profileName, err)
-	}
-
-	section.Key("type").SetValue("sts")
-	section.Key("access_key_id").SetValue(cred.AccessKeyID)
-	section.Key("access_key_secret").SetValue(cred.SecretAccessKey)
-	section.Key("security_token").SetValue(cred.SessionToken)
 	if cred.Expiration != nil {
-		section.Key("expiration").SetValue(cred.Expiration.Format(time.RFC3339))
+		pairs = append(pairs, inifile.Pair{Key: "expiration", Value: cred.Expiration.Format(time.RFC3339)})
 	}
 
-	var buf bytes.Buffer
-	if _, err := profile.WriteTo(&buf); err != nil {
-		return nil, fmt.Errorf("failed to render credentials file: %w", err)
-	}
-
-	return buf.Bytes(), nil
+	return inifile.SetFile(inputIniFile, cmp.Or(profileName, DefaultProfileName), pairs)
 }
