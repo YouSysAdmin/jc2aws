@@ -51,7 +51,8 @@ func TestProviderValidateRoleARN(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "valid role arn", input: "arn:aws:iam::000000000000:role/jumpcloud-admin", wantErr: false},
-		{name: "valid saml provider arn is also a valid arn", input: "arn:aws:iam::000000000000:saml-provider/jc", wantErr: false},
+		{name: "role with a path in another partition", input: "arn:aws-us-gov:iam::000000000000:role/team/admin", wantErr: false},
+		{name: "saml provider arn", input: "arn:aws:iam::000000000000:saml-provider/jc", wantErr: true},
 		{name: "not an arn", input: "jumpcloud-admin", wantErr: true},
 		{name: "empty", input: "", wantErr: true},
 		{name: "alibaba arn is rejected", input: "acs:ram::1250000000000000:role/admin", wantErr: true},
@@ -73,6 +74,7 @@ func TestProviderValidateProviderARN(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "valid", input: "arn:aws:iam::000000000000:saml-provider/jumpcloud", wantErr: false},
+		{name: "role arn", input: "arn:aws:iam::000000000000:role/admin", wantErr: true},
 		{name: "not an arn", input: "jumpcloud", wantErr: true},
 		{name: "empty", input: "", wantErr: true},
 	}

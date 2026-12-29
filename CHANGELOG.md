@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Writing a profile no longer rewrites the rest of `~/.aws/config`, `~/.aws/credentials`
   and `~/.alibabacloud/credentials`. Nested blocks such as `s3 =` were flattened, quotes
   stripped and comments moved.
+- Swapped AWS role and principal ARNs are rejected before signing in.
 - The TUI picked the first of several accounts or roles with the same name.
 - The selection list no longer overflows below the update banner after a restart.
 - The TUI rejects an invalid output format before signing in.

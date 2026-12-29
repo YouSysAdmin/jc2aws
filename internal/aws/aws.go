@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/arn"
@@ -67,7 +68,7 @@ func (*Provider) SessionDurationRange() (int, int) {
 
 // ValidateRoleARN reports whether s is a syntactically valid IAM role ARN.
 func (*Provider) ValidateRoleARN(s string) error {
-	if _, err := arn.Parse(s); err != nil {
+	if err := validateIAMARN(s, "role/"); err != nil {
 		return fmt.Errorf("invalid role arn: %w", err)
 	}
 
@@ -77,8 +78,24 @@ func (*Provider) ValidateRoleARN(s string) error {
 // ValidateProviderARN reports whether s is a syntactically valid IAM SAML
 // provider ARN, known in the AWS API as the principal ARN.
 func (*Provider) ValidateProviderARN(s string) error {
-	if _, err := arn.Parse(s); err != nil {
+	if err := validateIAMARN(s, "saml-provider/"); err != nil {
 		return fmt.Errorf("invalid principal arn: %w", err)
+	}
+
+	return nil
+}
+
+// validateIAMARN checks that s names an IAM resource of the given kind, so that
+// a role ARN and a principal ARN put in each other's place are caught before
+// authenticating.
+func validateIAMARN(s, resourcePrefix string) error {
+	a, err := arn.Parse(s)
+	if err != nil {
+		return err
+	}
+
+	if a.Service != "iam" || !strings.HasPrefix(a.Resource, resourcePrefix) {
+		return fmt.Errorf("%q is not an IAM %s... arn", s, resourcePrefix)
 	}
 
 	return nil
