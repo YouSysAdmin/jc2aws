@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -53,7 +54,8 @@ func NewConfig(path string) (conf *Config, err error) {
 	}
 
 	// The config file may hold plaintext passwords and MFA secrets.
-	if err == nil && fi.Mode().Perm()&0o077 != 0 {
+	// Windows has no such permission bits and always reports 0666.
+	if runtime.GOOS != "windows" && err == nil && fi.Mode().Perm()&0o077 != 0 {
 		fmt.Fprintf(os.Stderr, "Warning: config file %s is accessible by other users (mode %o), consider chmod 600\n",
 			path, fi.Mode().Perm())
 	}
