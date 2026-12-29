@@ -223,7 +223,7 @@ func main() {
 		Use:          filepath.Base(os.Args[0]), //"jc2aws-tui",
 		Short:        "Get cloud credentials via JumpCloud SSO",
 		Long:         "Obtaining temporary AWS or Alibaba Cloud credentials via JumpCloud SAML authentication.",
-		Version:      pkg.Version,
+		Version:      pkg.DisplayVersion(),
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
