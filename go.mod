@@ -11,7 +11,6 @@ require (
 	github.com/alibabacloud-go/sts-20150401/v2 v2.1.0
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/aws/aws-sdk-go-v2 v1.51.1
-	github.com/aws/aws-sdk-go-v2/credentials v1.22.2
 	github.com/aws/aws-sdk-go-v2/service/sts v1.57.2
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0

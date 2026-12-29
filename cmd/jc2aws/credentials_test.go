@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/yousysadmin/jc2aws/internal/aws"
@@ -349,4 +351,27 @@ func TestWriteSecretFileKeepsSymlink(t *testing.T) {
 	if string(data) != "new" {
 		t.Errorf("target content = %q, want %q", data, "new")
 	}
+}
+
+// hangingProvider never answers, like an unreachable STS endpoint.
+type hangingProvider struct{ cloud.Provider }
+
+func (hangingProvider) AssumeRoleWithSAML(ctx context.Context, _ cloud.SAMLInput) (cloud.Credentials, error) {
+	<-ctx.Done()
+
+	return cloud.Credentials{}, ctx.Err()
+}
+
+func TestAssumeRoleTimesOut(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		_, err := assumeRole(t.Context(), hangingProvider{}, cloud.SAMLInput{})
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("assumeRole() error = %v, want %v", err, context.DeadlineExceeded)
+		}
+
+		if got := time.Since(start); got != stsTimeout {
+			t.Errorf("assumeRole() returned after %v, want %v", got, stsTimeout)
+		}
+	})
 }

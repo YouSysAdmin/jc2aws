@@ -11,11 +11,15 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/yousysadmin/jc2aws/internal/cloud"
 	"github.com/yousysadmin/jc2aws/internal/jumpcloud"
 	"github.com/yousysadmin/jc2aws/internal/totp"
 )
+
+// stsTimeout bounds the exchange of the SAML assertion, retries included.
+const stsTimeout = 30 * time.Second
 
 // credentialRequest holds everything getCredentials needs. A struct keeps the
 // call sites readable and removes the risk of transposing the several
@@ -99,18 +103,22 @@ func getCredentials(ctx context.Context, req credentialRequest) (cloud.Credentia
 		return cloud.Credentials{}, err
 	}
 
-	cred, err := req.Provider.AssumeRoleWithSAML(ctx, cloud.SAMLInput{
+	return assumeRole(ctx, req.Provider, cloud.SAMLInput{
 		ProviderARN:     principalARN,
 		RoleARN:         roleARN,
 		SAMLAssertion:   saml,
 		DurationSeconds: int32(req.Duration),
 		Region:          region,
 	})
-	if err != nil {
-		return cloud.Credentials{}, err
-	}
+}
 
-	return cred, nil
+// assumeRole exchanges the assertion for credentials within stsTimeout. The
+// wizard cannot be left while it waits, so the wait has to be bounded.
+func assumeRole(ctx context.Context, p cloud.Provider, in cloud.SAMLInput) (cloud.Credentials, error) {
+	ctx, cancel := context.WithTimeout(ctx, stsTimeout)
+	defer cancel()
+
+	return p.AssumeRoleWithSAML(ctx, in)
 }
 
 // writeSecretFile atomically writes data to path with 0600 permissions,

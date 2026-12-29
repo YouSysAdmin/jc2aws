@@ -12,7 +12,6 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/arn"
-	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/sts"
 	"github.com/aws/aws-sdk-go-v2/service/sts/types"
 
@@ -151,16 +150,8 @@ func toCredentials(creds *types.Credentials, region string) (cloud.Credentials, 
 func (*Provider) AssumeRoleWithSAML(ctx context.Context, in cloud.SAMLInput) (cloud.Credentials, error) {
 	awsInput, region := toSTSInput(in)
 
-	cfg := aws.Config{ // just stub for the sdk config
-		Credentials: credentials.NewStaticCredentialsProvider(
-			"AKIAEXAMPLE",
-			"SECRETEXAMPLE",
-			"",
-		),
-		Region: region,
-	}
-
-	client := sts.NewFromConfig(cfg)
+	// The request is unsigned: the assertion is the authentication.
+	client := sts.NewFromConfig(aws.Config{Credentials: aws.AnonymousCredentials{}, Region: region})
 
 	res, err := client.AssumeRoleWithSAML(ctx, &awsInput)
 	if err != nil {
