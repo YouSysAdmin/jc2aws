@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### [5.1.3] 2026-12-29
+
 #### Fixed:
 
 - An account's own `email`, `password` and `mfa_token_secret` now take priority over
@@ -36,6 +38,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Typing a filter in the TUI moves the cursor to the first match.
 - A symlinked credentials file is updated through the link instead of being replaced.
 
+### [5.1.2] 2026-12-21
+
+#### Chore:
+
+- Go 1.27.5
+- Update dependencies
+- Code Style / Formating
+
 ### [5.1.1] 2026-10-23
 
 #### Fixed:
@@ -54,12 +64,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Alibaba Cloud support. An account selects its vendor with `provider: aws|alibaba`
   (or `--provider`); AWS remains the default when the key is absent.
-  - `-f cli` writes `~/.aliyun/config.json` (a profile in mode `StsToken`) and
-    `~/.alibabacloud/credentials` (a `type = sts` section), preserving all other
-    profiles in both files.
-  - `-f env`/`-f env-stdout`/`-s` export `ALIBABA_CLOUD_ACCESS_KEY_ID`,
-    `ALIBABA_CLOUD_ACCESS_KEY_SECRET`, `ALIBABA_CLOUD_SECURITY_TOKEN`, and both
-    `ALIBABA_CLOUD_REGION_ID` and `ALIBABA_CLOUD_REGION`.
+    - `-f cli` writes `~/.aliyun/config.json` (a profile in mode `StsToken`) and
+      `~/.alibabacloud/credentials` (a `type = sts` section), preserving all other
+      profiles in both files.
+    - `-f env`/`-f env-stdout`/`-s` export `ALIBABA_CLOUD_ACCESS_KEY_ID`,
+      `ALIBABA_CLOUD_ACCESS_KEY_SECRET`, `ALIBABA_CLOUD_SECURITY_TOKEN`, and both
+      `ALIBABA_CLOUD_REGION_ID` and `ALIBABA_CLOUD_REGION`.
 - Provider-neutral account keys: `principal_arn`, `role_arns`, `regions`,
   `cli_profile`. The `aws_`-prefixed spellings still work, so existing configs
   need no changes, when both are present the neutral key wins and a warning is printed.
@@ -88,7 +98,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - aws: nil-pointer panics on empty profile name and nil Expiration,
   expiration now written as RFC3339 (botocore-compatible).
 
-- cli: env vars no longer override explicit flags (J2A_SHELL*),
+- cli: env vars no longer override explicit flags (J2A_SHELL\*),
   SilenceUsage stops help dumps into eval'd stdout, cli-stdout no
   longer swallows errors, duration validated (900-43200) and output
   format/region validated before authentication.
@@ -107,7 +117,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   secret, inputs trimmed.
 
 - update: zip directory entry can no longer produce a 0-byte binary,
-  version-tag parse errors surfaced, checksum parser accepts */path
+  version-tag parse errors surfaced, checksum parser accepts \*/path
   formats, User-Agent on GitHub API, separate API/download timeouts,
   contexts on all requests, decompression-bomb caps, chmod after
   umask-affected writes.
@@ -139,9 +149,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Added
 
 - Brew pkg release
-  ```
-  brew install yousysadmin/apps/jc2aws
-  ```
+    ```
+    brew install yousysadmin/apps/jc2aws
+    ```
 
 ## [4.0.1] 2026-04-03
 
@@ -164,11 +174,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Migrate to the new TUI wizard using bubbletea, bubbles and lipgloss.
 
 - Cobra and Viper are used to implement the CLI interface and configure.
-  - Parameter precedence: CLI flag > environment variable (`J2A_*`) > config file defaults > account defaults > CLI defaults
-  - Headless mode (default): all values from flags/env/config, no TUI launched
-    - `-i` / `--interactive` flag (and `J2A_INTERACTIVE` env var) to launch the TUI wizard
-    - `-s` / `--shell` flag as alias for `--output-format=shell`
-    - `--shell-script` flag (and `J2A_SHELL_SCRIPT` env var) to run a script with AWS credential env vars
+    - Parameter precedence: CLI flag > environment variable (`J2A_*`) > config file defaults > account defaults > CLI defaults
+    - Headless mode (default): all values from flags/env/config, no TUI launched
+        - `-i` / `--interactive` flag (and `J2A_INTERACTIVE` env var) to launch the TUI wizard
+        - `-s` / `--shell` flag as alias for `--output-format=shell`
+        - `--shell-script` flag (and `J2A_SHELL_SCRIPT` env var) to run a script with AWS credential env vars
 
 - Added new dependencies: `bubbletea`, `bubbles`, `lipgloss`, `cobra`, `viper`
 
@@ -182,27 +192,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from the config file, skipping the format selection step in the TUI
 
 - `pkg/update` package for CLI self-update functionality
-  - `CheckLatestVersion()` - fetches latest GitHub release, compares semver
-  - `DownloadAndReplace()` - downloads release archive, verifies SHA256 checksum against `checksums.sha256`,
-    extracts binary from `.tar.gz` (Linux/macOS) or `.zip` (Windows), performs atomic binary replacement
-  - `CompareVersions()` - semver comparison
-  - `BuildAssetName()` - constructs GoReleaser-compatible asset filenames
+    - `CheckLatestVersion()` - fetches latest GitHub release, compares semver
+    - `DownloadAndReplace()` - downloads release archive, verifies SHA256 checksum against `checksums.sha256`,
+      extracts binary from `.tar.gz` (Linux/macOS) or `.zip` (Windows), performs atomic binary replacement
+    - `CompareVersions()` - semver comparison
+    - `BuildAssetName()` - constructs GoReleaser-compatible asset filenames
 
 - The validation seperatd to the `internal/validators` package - extracted named validation functions (email, ARN, URL, region, etc.)
 
 - Update check on startup
-  - Banner at the top of the right content panel when a new version is available
-  - `--no-update-check` flag, `J2A_NO_UPDATE_CHECK` env var, and `no_update_check` YAML config field to disable
-  - `--update` flag for standalone self-update mode (downloads latest `jc2aws` release from GitHub)
-  - `NoUpdateCheck` field in `internal/config.Config` struct (`yaml:"no_update_check"`)
-  - `DefaultFormat` field in `internal/config.Config` struct (`yaml:"default_format"`) - allows setting a
-    default credential output format from the config file
+    - Banner at the top of the right content panel when a new version is available
+    - `--no-update-check` flag, `J2A_NO_UPDATE_CHECK` env var, and `no_update_check` YAML config field to disable
+    - `--update` flag for standalone self-update mode (downloads latest `jc2aws` release from GitHub)
+    - `NoUpdateCheck` field in `internal/config.Config` struct (`yaml:"no_update_check"`)
+    - `DefaultFormat` field in `internal/config.Config` struct (`yaml:"default_format"`) - allows setting a
+      default credential output format from the config file
 
 - `tui_done_action` config field (`yaml:"tui_done_action"`) - controls TUI behavior after writing
   file-based credentials (`cli`, `env` formats). Options: `"exit"` (default, immediate close),
   `"menu"` (show Run again/Quit choice), `"wait"` (press any key to continue). Config-file only, no CLI flag.
-  - `TUIDoneAction` field in `internal/config.Config` struct (`yaml:"tui_done_action"`) - allows configuring
-    TUI behavior after writing file-based credentials
+    - `TUIDoneAction` field in `internal/config.Config` struct (`yaml:"tui_done_action"`) - allows configuring
+      TUI behavior after writing file-based credentials
 
 #### Deprecated
 
@@ -306,8 +316,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Initial release.
 
-[Unreleased]: https://github.com/YouSysAdmin/jc2aws/compare/v5.1.1...HEAD
-[5.1.0]: https://github.com/YouSysAdmin/jc2aws/compare/v5.1.0...v5.1.1
+[Unreleased]: https://github.com/YouSysAdmin/jc2aws/compare/v5.1.3...HEAD
+[5.1.3]: https://github.com/YouSysAdmin/jc2aws/compare/v5.1.2...v5.1.3
+[5.1.2]: https://github.com/YouSysAdmin/jc2aws/compare/v5.1.1...v5.1.2
+[5.1.1]: https://github.com/YouSysAdmin/jc2aws/compare/v5.1.0...v5.1.1
 [5.1.0]: https://github.com/YouSysAdmin/jc2aws/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/YouSysAdmin/jc2aws/compare/v4.3.0...v5.0.0
 [4.3.0]: https://github.com/YouSysAdmin/jc2aws/compare/v4.2.0...v4.3.0
