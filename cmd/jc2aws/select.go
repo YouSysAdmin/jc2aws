@@ -206,11 +206,9 @@ func (m selectModel) applyFilter() selectModel {
 		m.filtered = filtered
 	}
 
-	if m.cursor >= len(m.filtered) {
-		m.cursor = max(0, len(m.filtered)-1)
-	}
-
-	// A new filter always shows its results from the top.
+	// A new filter always starts from its first match, so Enter picks the item
+	// at the top.
+	m.cursor = 0
 	m.offset = 0
 
 	return m.clampScroll()

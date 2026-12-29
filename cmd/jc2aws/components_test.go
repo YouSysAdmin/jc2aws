@@ -450,3 +450,14 @@ func TestChoiceModelView(t *testing.T) {
 		t.Error("view should contain second choice")
 	}
 }
+
+func TestSelectModelFilterResetsCursor(t *testing.T) {
+	m := newSelectModel("x", []selectItem{{name: "dev"}, {name: "prod-a"}, {name: "prod-b"}})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m, _ = m.Update(tea.KeyPressMsg{Text: "p", Code: 'p'})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	if item, ok := m.Selected(); !ok || item.name != "prod-a" {
+		t.Errorf("Selected() = %q, %v, want the first match %q", item.name, ok, "prod-a")
+	}
+}
