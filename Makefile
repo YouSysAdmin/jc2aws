@@ -1,5 +1,6 @@
 MODULE   := github.com/yousysadmin/jc2aws
-VERSION  ?= dev
+# Empty means a development build: no update check.
+VERSION  ?=
 LDFLAGS  := -s -w -X $(MODULE)/pkg.Version=$(VERSION)
 GOFLAGS  := -trimpath
 BIN_DIR  := bin
@@ -7,7 +8,7 @@ BIN_DIR  := bin
 # Binaries
 BIN  := $(BIN_DIR)/jc2aws
 
-.PHONY: all build build run-cli run-tui test test-v vet fmt lint clean help
+.PHONY: all build run-cli run-tui test test-v vet fmt lint clean help
 
 ## all: Show help (default)
 all: help
@@ -16,7 +17,7 @@ all: help
 build:
 	go build $(GOFLAGS) -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/jc2aws
 
-## run: Run in interactive mode
+## run-tui: Run in interactive mode
 run-tui: build
 	$(BIN) -i
 
