@@ -212,6 +212,13 @@ func (m *tuiModel) initStep() {
 	cfg := m.appCfg
 	m.notice = ""
 
+	if display, ok := m.preset(m.current); ok {
+		m.setStepValueWithSource(m.current, display, sourcePreset)
+		m.advanceStep()
+
+		return
+	}
+
 	switch m.current {
 	case stepAccount:
 		if len(cfg.config.Accounts) == 0 {
@@ -236,140 +243,36 @@ func (m *tuiModel) initStep() {
 			m.notice = fmt.Sprintf("account %q not found in config — select one manually", accountName)
 		}
 
-		m.selectComp = buildAccountSelect(cfg.config.GetAccounts())
-		m.compType = compSelect
+		m.showSelect(buildAccountSelect(cfg.config.GetAccounts()))
 
 	case stepRole:
-		if roleARN := viper.GetString(keyRoleARN); roleARN != "" {
-			m.setStepValueWithSource(stepRole, roleARN, sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
+		// A role name that matched would have been a preset.
 		if roleName := viper.GetString(keyRoleName); roleName != "" && m.account != nil {
-			role, err := m.account.FindRoleByName(roleName)
-			if err == nil {
-				m.values[stepRole] = role.Arn
-				m.setStepValueWithSource(stepRole, role.Name, sourcePreset)
-				m.advanceStep()
-
-				return
-			}
-
 			m.notice = fmt.Sprintf("role %q not found in account %q — select one manually", roleName, m.account.Name)
 		}
 
 		if m.account != nil && len(m.account.Roles) > 0 {
-			m.selectComp = buildRoleSelect(*m.account)
-			m.compType = compSelect
+			m.showSelect(buildRoleSelect(*m.account))
 		} else {
-			m.inputComp = buildRoleARNInput(m.provider)
-			m.compType = compInput
+			m.showInput(buildRoleARNInput(m.provider))
 		}
 
 	case stepRegion:
-		if val := resolveString(keyRegion, m.account); val != "" {
-			m.setStepValueWithSource(stepRegion, val, sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		regions := regionListForAccount(m.account, m.provider)
-		m.selectComp = buildRegionSelect(regions)
-		m.compType = compSelect
-
+		m.showSelect(buildRegionSelect(regionListForAccount(m.account, m.provider)))
 	case stepEmail:
-		val := cmp.Or(resolveString(keyEmail, m.account), m.values[stepEmail])
-		if val != "" {
-			m.setStepValueWithSource(stepEmail, val, sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		m.inputComp = buildEmailInput()
-		m.compType = compInput
-
+		m.showInput(buildEmailInput())
 	case stepPassword:
-		val := cmp.Or(resolveString(keyPassword, m.account), m.values[stepPassword])
-		if val != "" {
-			m.setStepValueWithSource(stepPassword, "(set)", sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		m.inputComp = buildPasswordInput()
-		m.compType = compInput
-
+		m.showInput(buildPasswordInput())
 	case stepIdpURL:
-		val := cmp.Or(resolveString(keyIdpURL, m.account), m.values[stepIdpURL])
-		if val != "" {
-			m.setStepValueWithSource(stepIdpURL, val, sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		m.inputComp = buildIdpURLInput()
-		m.compType = compInput
-
+		m.showInput(buildIdpURLInput())
 	case stepPrincipalARN:
-		val := cmp.Or(resolveString(keyPrincipalARN, m.account), m.values[stepPrincipalARN])
-		if val != "" {
-			m.setStepValueWithSource(stepPrincipalARN, truncateARN(val), sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		m.inputComp = buildPrincipalARNInput(m.provider)
-		m.compType = compInput
-
+		m.showInput(buildPrincipalARNInput(m.provider))
 	case stepOutputFormat:
-		if viper.IsSet(keyOutputFormat) {
-			m.setStepValueWithSource(stepOutputFormat, viper.GetString(keyOutputFormat), sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		m.selectComp = buildOutputFormatSelect(m.provider)
-		m.compType = compSelect
-
+		m.showSelect(buildOutputFormatSelect(m.provider))
 	case stepCLIProfile:
-		format := m.resolveOutputFormat()
-		if format != "cli" && format != "cli-stdout" {
-			m.setStepValueWithSource(stepCLIProfile, "(n/a)", sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		val := cmp.Or(resolveString(keyCLIProfile, m.account), m.values[stepCLIProfile])
-		if val != "" {
-			m.setStepValueWithSource(stepCLIProfile, val, sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		m.inputComp = buildCLIProfileInput()
-		m.compType = compInput
-
+		m.showInput(buildCLIProfileInput())
 	case stepMFA:
-		val := cmp.Or(resolveString(keyMFA, m.account), m.values[stepMFA])
-		if val != "" {
-			m.setStepValueWithSource(stepMFA, "(set)", sourcePreset)
-			m.advanceStep()
-
-			return
-		}
-
-		m.inputComp = buildMFAInput()
-		m.compType = compInput
+		m.showInput(buildMFAInput())
 
 	case stepConfirm:
 		m.choiceComp = newChoiceModel("Review and confirm", []string{"Confirm", "Restart"})
@@ -429,65 +332,111 @@ func (m *tuiModel) advanceStep() {
 	m.initStep()
 }
 
+func (m *tuiModel) showSelect(c selectModel) {
+	m.selectComp = c
+	m.compType = compSelect
+}
+
+func (m *tuiModel) showInput(c inputModel) {
+	m.inputComp = c
+	m.compType = compInput
+}
+
 // preResolveSteps marks steps that will be auto-skipped as sourcePreset so the
 // sidebar hides them immediately instead of showing them as pending steps until
 // the wizard sequentially walks through each one.
-// This is purely a display optimization - initStep() still performs the actual
-// skip logic and is the source of truth.
 func (m *tuiModel) preResolveSteps() {
-	acc := m.account
+	for _, s := range m.steps {
+		if display, ok := m.preset(s.id); ok {
+			m.setStepValueWithSource(s.id, display, sourcePreset)
+		}
+	}
+}
 
-	// Role
-	if viper.GetString(keyRoleARN) != "" {
-		m.setStepValueWithSource(stepRole, viper.GetString(keyRoleARN), sourcePreset)
-	} else if roleName := viper.GetString(keyRoleName); roleName != "" && acc != nil {
-		if role, err := acc.FindRoleByName(roleName); err == nil {
-			m.setStepValueWithSource(stepRole, role.Name, sourcePreset)
+// stepKeys maps the steps that hold a plain value to their Viper keys. Account,
+// role and output format have resolution rules of their own.
+var stepKeys = map[stepID]string{
+	stepRegion:       keyRegion,
+	stepEmail:        keyEmail,
+	stepPassword:     keyPassword,
+	stepIdpURL:       keyIdpURL,
+	stepPrincipalARN: keyPrincipalARN,
+	stepCLIProfile:   keyCLIProfile,
+	stepMFA:          keyMFA,
+}
+
+// value returns the effective value of a step: the preset one (flag, env var or
+// config), otherwise what the user entered.
+func (m tuiModel) value(id stepID) string {
+	switch id {
+	case stepRole:
+		arn, _ := m.presetRole()
+
+		return cmp.Or(arn, m.values[stepRole])
+	case stepOutputFormat:
+		return m.resolveOutputFormat()
+	}
+
+	if key, ok := stepKeys[id]; ok {
+		return cmp.Or(resolveString(key, m.account), m.values[id])
+	}
+
+	return m.values[id]
+}
+
+// preset reports whether a step needs no input from the user, and what to
+// display for it. It is the only place that decides which steps are skipped.
+// The account step is not covered, choosing an account has side effects.
+func (m tuiModel) preset(id stepID) (display string, ok bool) {
+	switch id {
+	case stepRole:
+		_, display = m.presetRole()
+
+		return display, display != ""
+	case stepOutputFormat:
+		return viper.GetString(keyOutputFormat), viper.IsSet(keyOutputFormat)
+	case stepCLIProfile:
+		if format := m.resolveOutputFormat(); format != "cli" && format != "cli-stdout" {
+			return "(n/a)", true
 		}
 	}
 
-	// Region
-	if resolveString(keyRegion, acc) != "" {
-		m.setStepValueWithSource(stepRegion, resolveString(keyRegion, acc), sourcePreset)
+	if _, plain := stepKeys[id]; !plain {
+		return "", false
 	}
 
-	// Email
-	if cmp.Or(resolveString(keyEmail, acc), m.values[stepEmail]) != "" {
-		m.setStepValueWithSource(stepEmail, cmp.Or(resolveString(keyEmail, acc), m.values[stepEmail]), sourcePreset)
+	val := m.value(id)
+
+	return displayValue(id, val), val != ""
+}
+
+// presetRole returns the ARN and the display name of the role given by
+// --role-arn or --role-name, or empty strings when there is none.
+func (m tuiModel) presetRole() (arn, display string) {
+	if arn = viper.GetString(keyRoleARN); arn != "" {
+		return arn, arn
 	}
 
-	// Password
-	if cmp.Or(resolveString(keyPassword, acc), m.values[stepPassword]) != "" {
-		m.setStepValueWithSource(stepPassword, "(set)", sourcePreset)
+	if roleName := viper.GetString(keyRoleName); roleName != "" && m.account != nil {
+		if role, err := m.account.FindRoleByName(roleName); err == nil {
+			return role.Arn, role.Name
+		}
 	}
 
-	// IDP URL
-	if cmp.Or(resolveString(keyIdpURL, acc), m.values[stepIdpURL]) != "" {
-		m.setStepValueWithSource(stepIdpURL, cmp.Or(resolveString(keyIdpURL, acc), m.values[stepIdpURL]), sourcePreset)
+	return "", ""
+}
+
+// displayValue returns the form of a step's value that is safe and short enough
+// to show.
+func displayValue(id stepID, val string) string {
+	switch id {
+	case stepPassword, stepMFA:
+		return "(set)"
+	case stepRole, stepPrincipalARN:
+		return truncateARN(val)
 	}
 
-	// Principal ARN
-	if val := cmp.Or(resolveString(keyPrincipalARN, acc), m.values[stepPrincipalARN]); val != "" {
-		m.setStepValueWithSource(stepPrincipalARN, truncateARN(val), sourcePreset)
-	}
-
-	// Output Format
-	if viper.IsSet(keyOutputFormat) {
-		m.setStepValueWithSource(stepOutputFormat, viper.GetString(keyOutputFormat), sourcePreset)
-	}
-
-	// AWS CLI Profile
-	format := m.resolveOutputFormat()
-	if format != "cli" && format != "cli-stdout" {
-		m.setStepValueWithSource(stepCLIProfile, "(n/a)", sourcePreset)
-	} else if cmp.Or(resolveString(keyCLIProfile, acc), m.values[stepCLIProfile]) != "" {
-		m.setStepValueWithSource(stepCLIProfile, cmp.Or(resolveString(keyCLIProfile, acc), m.values[stepCLIProfile]), sourcePreset)
-	}
-
-	// MFA
-	if cmp.Or(resolveString(keyMFA, acc), m.values[stepMFA]) != "" {
-		m.setStepValueWithSource(stepMFA, "(set)", sourcePreset)
-	}
+	return val
 }
 
 // resolveOutputFormat returns the effective output format.

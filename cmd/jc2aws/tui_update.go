@@ -1,11 +1,9 @@
 package main
 
 import (
-	"cmp"
 	"context"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/spf13/viper"
 
 	"github.com/yousysadmin/jc2aws/pkg"
 	"github.com/yousysadmin/jc2aws/pkg/update"
@@ -201,30 +199,8 @@ func (m *tuiModel) handleSelectResult(item selectItem, index int) {
 }
 
 func (m *tuiModel) handleInputResult(val string) {
-	switch m.current {
-	case stepRole:
-		m.values[stepRole] = val
-		m.setStepValueWithSource(stepRole, truncateARN(val), sourceInteractive)
-	case stepEmail:
-		m.values[stepEmail] = val
-		m.setStepValueWithSource(stepEmail, val, sourceInteractive)
-	case stepPassword:
-		m.values[stepPassword] = val
-		m.setStepValueWithSource(stepPassword, "(set)", sourceInteractive)
-	case stepIdpURL:
-		m.values[stepIdpURL] = val
-		m.setStepValueWithSource(stepIdpURL, val, sourceInteractive)
-	case stepPrincipalARN:
-		m.values[stepPrincipalARN] = val
-		m.setStepValueWithSource(stepPrincipalARN, truncateARN(val), sourceInteractive)
-	case stepCLIProfile:
-		m.values[stepCLIProfile] = val
-		m.setStepValueWithSource(stepCLIProfile, val, sourceInteractive)
-	case stepMFA:
-		m.values[stepMFA] = val
-		m.setStepValueWithSource(stepMFA, "(set)", sourceInteractive)
-	}
-
+	m.values[m.current] = val
+	m.setStepValueWithSource(m.current, displayValue(m.current, val), sourceInteractive)
 	m.advanceStep()
 }
 
@@ -245,25 +221,16 @@ func (m tuiModel) restart() tuiModel {
 
 func (m tuiModel) fetchCredentials() tea.Cmd {
 	return func() tea.Msg {
-		email := cmp.Or(resolveString(keyEmail, m.account), m.values[stepEmail])
-		password := cmp.Or(resolveString(keyPassword, m.account), m.values[stepPassword])
-		idpURL := cmp.Or(resolveString(keyIdpURL, m.account), m.values[stepIdpURL])
-		mfa := cmp.Or(resolveString(keyMFA, m.account), m.values[stepMFA])
-		principalARN := cmp.Or(resolveString(keyPrincipalARN, m.account), m.values[stepPrincipalARN])
-		roleARN := cmp.Or(viper.GetString(keyRoleARN), m.values[stepRole])
-		region := cmp.Or(resolveString(keyRegion, m.account), m.values[stepRegion])
-		duration := resolveDuration(m.account)
-
 		cred, err := getCredentials(context.Background(), credentialRequest{
 			Provider:     m.provider,
-			Email:        email,
-			Password:     password,
-			IdpURL:       idpURL,
-			MFA:          mfa,
-			PrincipalARN: principalARN,
-			RoleARN:      roleARN,
-			Region:       region,
-			Duration:     duration,
+			Email:        m.value(stepEmail),
+			Password:     m.value(stepPassword),
+			IdpURL:       m.value(stepIdpURL),
+			MFA:          m.value(stepMFA),
+			PrincipalARN: m.value(stepPrincipalARN),
+			RoleARN:      m.value(stepRole),
+			Region:       m.value(stepRegion),
+			Duration:     resolveDuration(m.account),
 		})
 
 		return credentialResultMsg{cred: cred, err: err}
@@ -273,7 +240,7 @@ func (m tuiModel) fetchCredentials() tea.Cmd {
 func (m tuiModel) writeOutput() tea.Cmd {
 	cred := m.credResult
 	format := m.resolveOutputFormat()
-	profileName := cmp.Or(resolveString(keyCLIProfile, m.account), m.values[stepCLIProfile])
+	profileName := m.value(stepCLIProfile)
 
 	return func() tea.Msg {
 		switch format {

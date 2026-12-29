@@ -171,12 +171,6 @@ func (m tuiModel) viewSummary() string {
 	b.WriteString(titleStyle.Render("Summary") + "\n")
 	b.WriteString(mutedStyle.Render(strings.Repeat("\u2500", 40)) + "\n")
 
-	region := cmp.Or(resolveString(keyRegion, m.account), m.values[stepRegion])
-	email := cmp.Or(resolveString(keyEmail, m.account), m.values[stepEmail])
-	idpURL := cmp.Or(resolveString(keyIdpURL, m.account), m.values[stepIdpURL])
-	principalARN := cmp.Or(resolveString(keyPrincipalARN, m.account), m.values[stepPrincipalARN])
-	duration := resolveDuration(m.account)
-
 	rows := []struct {
 		label  string
 		value  string
@@ -185,13 +179,13 @@ func (m tuiModel) viewSummary() string {
 		{"Account", m.stepDisplay(stepAccount), m.stepSource(stepAccount)},
 		{"Provider", m.providerDisplayName(), ""},
 		{"Role", m.stepDisplay(stepRole), m.stepSource(stepRole)},
-		{"Region", region, m.stepSource(stepRegion)},
-		{"Email", email, m.stepSource(stepEmail)},
+		{"Region", m.value(stepRegion), m.stepSource(stepRegion)},
+		{"Email", m.value(stepEmail), m.stepSource(stepEmail)},
 		{"Password", "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022", m.stepSource(stepPassword)},
-		{"IDP URL", idpURL, m.stepSource(stepIdpURL)},
-		{m.providerARNLabel(), truncateARN(principalARN), m.stepSource(stepPrincipalARN)},
+		{"IDP URL", m.value(stepIdpURL), m.stepSource(stepIdpURL)},
+		{m.providerARNLabel(), truncateARN(m.value(stepPrincipalARN)), m.stepSource(stepPrincipalARN)},
 		{"Output Format", m.resolveOutputFormat(), m.stepSource(stepOutputFormat)},
-		{"Duration", fmt.Sprintf("%ds", duration), ""},
+		{"Duration", fmt.Sprintf("%ds", resolveDuration(m.account)), ""},
 	}
 
 	for _, r := range rows {
@@ -263,7 +257,7 @@ func (m tuiModel) viewDoneResult() string {
 // accountInfoText builds the plain-text (no styling) account summary printed to
 // the normal terminal after the TUI exits. Never includes secret material.
 func (m tuiModel) accountInfoText() string {
-	region := cmp.Or(m.credResult.Region, resolveString(keyRegion, m.account), m.values[stepRegion])
+	region := cmp.Or(m.credResult.Region, m.value(stepRegion))
 
 	var b strings.Builder
 	b.WriteString("Logged in successfully\n")

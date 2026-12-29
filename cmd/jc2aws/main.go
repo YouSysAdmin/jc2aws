@@ -412,10 +412,7 @@ func finishInteractive(cfg *appConfig, fm tuiModel) error {
 	}
 
 	format := fm.resolveOutputFormat()
-	profileName := cmp.Or(
-		resolveString(keyCLIProfile, fm.account),
-		fm.values[stepCLIProfile],
-	)
+	profileName := fm.value(stepCLIProfile)
 
 	// Stdout formats: the credentials themselves are the output and already make
 	// success obvious, so no extra summary is printed.

@@ -369,8 +369,8 @@ func TestInitStep_RoleNamePreset(t *testing.T) {
 		t.Errorf("role preset display: want %q, got %q", "admin", stepValue(m, stepRole))
 	}
 
-	if m.values[stepRole] != "arn:aws:iam::111:role/admin" {
-		t.Errorf("role ARN in values: want %q, got %q", "arn:aws:iam::111:role/admin", m.values[stepRole])
+	if m.value(stepRole) != "arn:aws:iam::111:role/admin" {
+		t.Errorf("role ARN in values: want %q, got %q", "arn:aws:iam::111:role/admin", m.value(stepRole))
 	}
 }
 
