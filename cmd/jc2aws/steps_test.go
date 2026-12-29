@@ -210,7 +210,7 @@ func TestBuildInputFactories(t *testing.T) {
 		{"principal-arn", func() inputModel { return buildPrincipalARNInput(aws.New()) }, "Principal ARN", false},
 		{"role-arn", func() inputModel { return buildRoleARNInput(aws.New()) }, "Role ARN", false},
 		{"cli-profile", buildCLIProfileInput, "CLI Profile Name", false},
-		{"mfa", buildMFAInput, "MFA Token or MFA Secret", false},
+		{"mfa", buildMFAInput, "MFA Token or MFA Secret", true},
 	}
 
 	for _, tt := range tests {

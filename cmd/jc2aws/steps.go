@@ -199,7 +199,7 @@ func buildCLIProfileInput() inputModel {
 }
 
 func buildMFAInput() inputModel {
-	return newInputModel("MFA Token or MFA Secret", false, validators.Get(validators.KeySkip))
+	return newInputModel("MFA Token or MFA Secret", true, validators.Get(validators.KeySkip))
 }
 
 // regionListForAccount returns account-specific regions if configured,
