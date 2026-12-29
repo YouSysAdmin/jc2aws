@@ -157,6 +157,36 @@ func applyConfigDefaults(c *config.Config) {
 	}
 }
 
+// applyShellOptions maps the shell flags and env vars onto the shell output
+// format. Explicit flags win over env vars, so an env var never overrides an
+// explicit --output-format or --shell=false.
+func applyShellOptions(cmd *cobra.Command, cfg *appConfig) {
+	flags := cmd.Flags()
+	envAllowed := !flags.Changed(keyOutputFormat) && !flags.Changed(keyShell)
+
+	if v := os.Getenv("J2A_SHELL"); (v == "true" || v == "1") && envAllowed {
+		viper.Set(keyOutputFormat, "shell")
+	}
+
+	if v := os.Getenv("J2A_SHELL_SCRIPT"); v != "" {
+		cfg.shellScript = v
+		if envAllowed {
+			viper.Set(keyOutputFormat, "shell")
+		}
+	}
+
+	// -s / --shell is a convenience alias for --output-format=shell
+	if flags.Changed(keyShell) && viper.GetBool(keyShell) {
+		viper.Set(keyOutputFormat, "shell")
+	}
+
+	// --shell-script implies the shell output format
+	if flags.Changed(keyShellScript) {
+		cfg.shellScript = viper.GetString(keyShellScript)
+		viper.Set(keyOutputFormat, "shell")
+	}
+}
+
 // resolveDuration returns the duration from user provided via flags if set, otherwise
 // falls back to the account's duration if set, then the default.
 func resolveDuration(acc *config.Account) int {
@@ -251,31 +281,7 @@ func main() {
 				return update.DownloadAndReplace(cmd.Context(), pkg.Version, os.Stdout)
 			}
 
-			// J2A_SHELL env var: treat as output-format=shell (backward compat).
-			// Explicit flags take priority over env vars, so an explicit
-			// --output-format is never overridden here.
-			if v := os.Getenv("J2A_SHELL"); (v == "true" || v == "1") && !cmd.Flags().Changed(keyOutputFormat) {
-				viper.Set(keyOutputFormat, "shell")
-			}
-
-			// J2A_SHELL_SCRIPT env var: set shell script path (implies shell format)
-			if v := os.Getenv("J2A_SHELL_SCRIPT"); v != "" {
-				cfg.shellScript = v
-				if !cmd.Flags().Changed(keyOutputFormat) {
-					viper.Set(keyOutputFormat, "shell")
-				}
-			}
-
-			// -s / --shell is a convenience alias for --output-format=shell
-			if cmd.Flags().Changed(keyShell) {
-				viper.Set(keyOutputFormat, "shell")
-			}
-
-			// --shell-script implies shell output format
-			if cmd.Flags().Changed(keyShellScript) {
-				cfg.shellScript = viper.GetString(keyShellScript)
-				viper.Set(keyOutputFormat, "shell")
-			}
+			applyShellOptions(cmd, cfg)
 
 			// Forward the deprecated profile flag before either mode reads it.
 			if cmd.Flags().Changed(keyAwsCliProfile) && !cmd.Flags().Changed(keyCLIProfile) {

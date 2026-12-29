@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
 	"github.com/yousysadmin/jc2aws/internal/cloud"
@@ -234,5 +235,55 @@ func TestRunInteractive_UnknownProviderIsRejected(t *testing.T) {
 
 	if err := runInteractive(newTestConfig(nil)); !errors.Is(err, cloud.ErrUnknownProvider) {
 		t.Errorf("runInteractive() error = %v, want %v", err, cloud.ErrUnknownProvider)
+	}
+}
+
+func TestApplyShellOptions(t *testing.T) {
+	tests := []struct {
+		name       string
+		args       []string
+		env        map[string]string
+		wantFormat string
+		wantScript string
+	}{
+		{"nothing set", nil, nil, "cli", ""},
+		{"--shell", []string{"--shell"}, nil, "shell", ""},
+		{"--shell=false", []string{"--shell=false"}, nil, "cli", ""},
+		{"--shell-script", []string{"--shell-script=x.sh"}, nil, "shell", "x.sh"},
+		{"J2A_SHELL", nil, map[string]string{"J2A_SHELL": "1"}, "shell", ""},
+		{"--shell=false beats J2A_SHELL", []string{"--shell=false"}, map[string]string{"J2A_SHELL": "1"}, "cli", ""},
+		{"--output-format beats J2A_SHELL", []string{"--output-format=env"}, map[string]string{"J2A_SHELL": "1"}, "env", ""},
+		{"J2A_SHELL_SCRIPT", nil, map[string]string{"J2A_SHELL_SCRIPT": "y.sh"}, "shell", "y.sh"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resetViper()
+			t.Cleanup(resetViper)
+			t.Setenv("J2A_SHELL", tt.env["J2A_SHELL"])
+			t.Setenv("J2A_SHELL_SCRIPT", tt.env["J2A_SHELL_SCRIPT"])
+
+			cmd := &cobra.Command{}
+			cmd.Flags().Bool(keyShell, false, "")
+			cmd.Flags().String(keyShellScript, "", "")
+			cmd.Flags().String(keyOutputFormat, "cli", "")
+			if err := viper.BindPFlags(cmd.Flags()); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := cmd.ParseFlags(tt.args); err != nil {
+				t.Fatal(err)
+			}
+
+			cfg := newTestConfig(nil)
+			applyShellOptions(cmd, cfg)
+
+			if got := viper.GetString(keyOutputFormat); got != tt.wantFormat {
+				t.Errorf("output format = %q, want %q", got, tt.wantFormat)
+			}
+
+			if cfg.shellScript != tt.wantScript {
+				t.Errorf("shell script = %q, want %q", cfg.shellScript, tt.wantScript)
+			}
+		})
 	}
 }
