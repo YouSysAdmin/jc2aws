@@ -646,7 +646,7 @@ func downloadAndReplaceFromURL(apiURL, currentVersion string, w io.Writer) error
 		binName += ".exe"
 	}
 
-	binData, err := extractBinary(archivePath, binName)
+	binData, err := extractBinary(archivePath, assetName, binName)
 	if err != nil {
 		return fmt.Errorf("failed to extract binary: %w", err)
 	}

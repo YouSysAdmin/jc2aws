@@ -3,6 +3,8 @@ package update
 import (
 	"archive/zip"
 	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -126,5 +128,39 @@ func TestParseVersionRejectsTrailingComponents(t *testing.T) {
 
 	if _, _, _, err := parseVersion("latest"); err == nil {
 		t.Error("expected error for non-numeric tag, got nil")
+	}
+}
+
+// The download lands in a temp file without an extension, so the format has to
+// come from the asset name.
+func TestExtractBinaryFromDownloadedAsset(t *testing.T) {
+	want := []byte("binary")
+	archives := map[string][]byte{
+		BuildAssetName("1.0.0", "windows", "amd64"): createTestZipBytes(t, "jc2aws", want),
+		BuildAssetName("1.0.0", "linux", "amd64"):   createTestTarGzBytes(t, "jc2aws", want),
+	}
+	for assetName, archive := range archives {
+		t.Run(assetName, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write(archive)
+			}))
+			defer srv.Close()
+
+			path, err := downloadFile(t.Context(), srv.URL+"/"+assetName)
+			if err != nil {
+				t.Fatalf("downloadFile() error = %v", err)
+			}
+
+			defer func() { _ = os.Remove(path) }()
+
+			got, err := extractBinary(path, assetName, "jc2aws")
+			if err != nil {
+				t.Fatalf("extractBinary() error = %v", err)
+			}
+
+			if !bytes.Equal(got, want) {
+				t.Errorf("extractBinary() = %q, want %q", got, want)
+			}
+		})
 	}
 }

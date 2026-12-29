@@ -165,7 +165,7 @@ func DownloadAndReplace(ctx context.Context, currentVersion string, w io.Writer)
 		binName += ".exe"
 	}
 
-	binData, err := extractBinary(archivePath, binName)
+	binData, err := extractBinary(archivePath, assetName, binName)
 	if err != nil {
 		return fmt.Errorf("failed to extract binary: %w", err)
 	}
@@ -421,8 +421,10 @@ func readLimited(r io.Reader) ([]byte, error) {
 	return data, nil
 }
 
-func extractBinary(archivePath, binaryName string) ([]byte, error) {
-	if strings.HasSuffix(archivePath, ".zip") {
+// extractBinary reads the binary out of the archive. The format comes from the
+// asset name, because the downloaded temp file has no extension.
+func extractBinary(archivePath, assetName, binaryName string) ([]byte, error) {
+	if strings.HasSuffix(assetName, ".zip") {
 		return extractZip(archivePath, binaryName)
 	}
 
