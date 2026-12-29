@@ -257,6 +257,12 @@ func main() {
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			// The updater needs nothing from the config, and a broken one must
+			// not stand in the way of a fixed release.
+			if cfg.update {
+				return nil
+			}
+
 			// Get config file path from Viper
 			cfg.configFilePath = viper.GetString(keyConfig)
 
