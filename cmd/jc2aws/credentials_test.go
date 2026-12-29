@@ -316,3 +316,37 @@ func TestWriteSecretFileAtomicAndTight(t *testing.T) {
 		t.Errorf("expected only the target file in dir, found %d entries", len(entries))
 	}
 }
+
+func TestWriteSecretFileKeepsSymlink(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "credentials")
+	if err := os.WriteFile(target, []byte("old"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	link := filepath.Join(t.TempDir(), "credentials")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks are not available: %v", err)
+	}
+
+	if err := writeSecretFile(link, []byte("new")); err != nil {
+		t.Fatalf("writeSecretFile failed: %v", err)
+	}
+
+	fi, err := os.Lstat(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if fi.Mode()&os.ModeSymlink == 0 {
+		t.Error("the symlink was replaced with a regular file")
+	}
+
+	data, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if string(data) != "new" {
+		t.Errorf("target content = %q, want %q", data, "new")
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -113,8 +114,16 @@ func getCredentials(ctx context.Context, req credentialRequest) (cloud.Credentia
 }
 
 // writeSecretFile atomically writes data to path with 0600 permissions,
-// replacing any existing file (and its mode) via rename.
+// replacing any existing file (and its mode) via rename. A symlink is followed,
+// so a file managed from elsewhere (dotfiles) stays linked.
 func writeSecretFile(path string, data []byte) error {
+	switch target, err := filepath.EvalSymlinks(path); {
+	case err == nil:
+		path = target
+	case !errors.Is(err, fs.ErrNotExist):
+		return fmt.Errorf("failed to resolve %s: %w", path, err)
+	}
+
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".tmp-")
 	if err != nil {
