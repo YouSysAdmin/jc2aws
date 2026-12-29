@@ -22,7 +22,7 @@ go.work.sum
 .env
 
 # Dev config file
-./jc2aws.yaml
+/jc2aws.yaml
 
 # Build output
 bin/
