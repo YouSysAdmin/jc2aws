@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -307,5 +308,16 @@ func TestExitCodeFollowsTheScript(t *testing.T) {
 
 	if got := exitCode(errors.New("other")); got != 1 {
 		t.Errorf("exitCode() = %d for a plain error, want 1", got)
+	}
+}
+
+func TestRunInteractive_InvalidOutputFormatIsRejected(t *testing.T) {
+	resetViper()
+	t.Cleanup(resetViper)
+	viper.Set(keyOutputFormat, "bogus")
+
+	err := runInteractive(newTestConfig(nil))
+	if err == nil || !strings.Contains(err.Error(), "invalid output format") {
+		t.Errorf("runInteractive() error = %v, want an invalid output format", err)
 	}
 }

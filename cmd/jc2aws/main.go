@@ -366,6 +366,13 @@ func runInteractive(cfg *appConfig) error {
 		return err
 	}
 
+	// A preset format skips its step, so check it before authenticating.
+	if viper.IsSet(keyOutputFormat) {
+		if err := validators.Get(validators.KeyOutputFormat)(viper.GetString(keyOutputFormat)); err != nil {
+			return err
+		}
+	}
+
 	m := newTuiModel(cfg)
 	p := tea.NewProgram(m)
 
