@@ -3,12 +3,10 @@ package main
 import (
 	"cmp"
 	"context"
-	"slices"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/spf13/viper"
 
-	"github.com/yousysadmin/jc2aws/internal/config"
 	"github.com/yousysadmin/jc2aws/pkg"
 	"github.com/yousysadmin/jc2aws/pkg/update"
 )
@@ -90,7 +88,7 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case "select":
 		m.selectComp, cmd = m.selectComp.Update(msg)
 		if item, ok := m.selectComp.Selected(); ok {
-			m.handleSelectResult(item)
+			m.handleSelectResult(item, m.selectComp.chosen)
 
 			return m, m.initCmd()
 		}
@@ -167,12 +165,14 @@ func (m tuiModel) handleChoiceResult() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *tuiModel) handleSelectResult(item selectItem) {
+// handleSelectResult stores the chosen item. index is its position in the
+// unfiltered list, which identifies accounts and roles even when names repeat.
+func (m *tuiModel) handleSelectResult(item selectItem, index int) {
 	switch m.current {
 	case stepAccount:
 		accounts := m.appCfg.config.GetAccounts()
-		if i := slices.IndexFunc(accounts, func(a config.Account) bool { return a.Name == item.name }); i >= 0 {
-			m.account = &accounts[i]
+		if index < len(accounts) {
+			m.account = &accounts[index]
 		}
 
 		m.refreshProvider()
@@ -181,11 +181,8 @@ func (m *tuiModel) handleSelectResult(item selectItem) {
 		m.advanceStep()
 
 	case stepRole:
-		if m.account != nil {
-			roles := m.account.Roles
-			if i := slices.IndexFunc(roles, func(r config.Role) bool { return r.Name == item.name }); i >= 0 {
-				m.values[stepRole] = roles[i].Arn
-			}
+		if m.account != nil && index < len(m.account.Roles) {
+			m.values[stepRole] = m.account.Roles[index].Arn
 		}
 
 		m.setStepValueWithSource(stepRole, item.name, sourceInteractive)
@@ -238,9 +235,10 @@ func (m tuiModel) restart() tuiModel {
 	// has to be resized after the copy.
 	nm.width = m.width
 	nm.height = m.height
-	nm.resizeComponents()
-	// Preserve update check result across restarts.
+	// Preserve update check result across restarts. Its banner takes rows from
+	// the component, so it has to be set before the resize.
 	nm.updateVersion = m.updateVersion
+	nm.resizeComponents()
 
 	return nm
 }

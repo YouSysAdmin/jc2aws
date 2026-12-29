@@ -762,7 +762,7 @@ func TestHandleSelectResult_Account(t *testing.T) {
 		values:  make(map[stepID]string),
 	}
 
-	m.handleSelectResult(selectItem{name: "prod"})
+	m.handleSelectResult(selectItem{name: "prod"}, 0)
 
 	if m.account == nil {
 		t.Fatal("account should be set after selection")
@@ -800,7 +800,7 @@ func TestHandleSelectResult_RoleStoresARN(t *testing.T) {
 		account: &acc,
 	}
 
-	m.handleSelectResult(selectItem{name: "admin"})
+	m.handleSelectResult(selectItem{name: "admin"}, 0)
 
 	if m.values[stepRole] != "arn:aws:iam::111:role/admin" {
 		t.Errorf("role ARN: want %q, got %q", "arn:aws:iam::111:role/admin", m.values[stepRole])
@@ -826,7 +826,7 @@ func TestHandleSelectResult_Region(t *testing.T) {
 		values:  make(map[stepID]string),
 	}
 
-	m.handleSelectResult(selectItem{name: "eu-west-1"})
+	m.handleSelectResult(selectItem{name: "eu-west-1"}, 0)
 
 	if m.values[stepRegion] != "eu-west-1" {
 		t.Errorf("region: want %q, got %q", "eu-west-1", m.values[stepRegion])
@@ -844,7 +844,7 @@ func TestHandleSelectResult_OutputFormat(t *testing.T) {
 		values:  make(map[stepID]string),
 	}
 
-	m.handleSelectResult(selectItem{name: "env-stdout"})
+	m.handleSelectResult(selectItem{name: "env-stdout"}, 0)
 
 	if m.values[stepOutputFormat] != "env-stdout" {
 		t.Errorf("outputFormat: want %q, got %q", "env-stdout", m.values[stepOutputFormat])
@@ -1832,7 +1832,7 @@ func TestPreResolveSteps_CalledFromHandleSelectResult(t *testing.T) {
 		values:  make(map[stepID]string),
 	}
 
-	m.handleSelectResult(selectItem{name: "prod"})
+	m.handleSelectResult(selectItem{name: "prod"}, 0)
 
 	// After interactive account selection, preResolveSteps should have
 	// pre-resolved the account fields

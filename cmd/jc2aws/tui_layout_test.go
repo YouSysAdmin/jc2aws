@@ -200,3 +200,34 @@ func TestTrimErrorBoundsTheDoneScreen(t *testing.T) {
 		t.Error("trimError marked a short message as cut")
 	}
 }
+
+func TestRestartKeepsRoomForTheUpdateBanner(t *testing.T) {
+	resetViper()
+
+	updated, _ := newTuiModel(newTestConfig(layoutTestAccounts())).Update(updateCheckMsg{latestVersion: "9.9.9"})
+	m, ok := updated.(tuiModel)
+	if !ok {
+		t.Fatal("Update did not return a tuiModel")
+	}
+
+	_, before := m.selectComp.Size()
+	if _, after := m.restart().selectComp.Size(); after != before {
+		t.Errorf("select height changed on restart: %d -> %d", before, after)
+	}
+}
+
+func TestSelectRoleWithRepeatedName(t *testing.T) {
+	resetViper()
+
+	m := newTuiModel(newTestConfig([]config.Account{{Name: "a", Roles: []config.Role{
+		{Name: "admin", Arn: "first"}, {Name: "admin", Arn: "second"},
+	}}}))
+	for _, key := range []rune{tea.KeyEnter, tea.KeyDown, tea.KeyEnter} {
+		updated, _ := m.Update(tea.KeyPressMsg{Code: key})
+		m, _ = updated.(tuiModel)
+	}
+
+	if got := m.values[stepRole]; got != "second" {
+		t.Errorf("role = %q, want %q", got, "second")
+	}
+}
