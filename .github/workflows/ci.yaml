@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+
+      - name: Check formatting
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            echo "Files need formatting:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: Check go.mod
+        run: go mod tidy -diff
+
+      - uses: golangci/golangci-lint-action@v9
+        with: { version: v2.16.0 }
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+
+      - run: go test -race ./...
+
+  # The other release platforms: vet compiles the tests as well.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        goos: [windows, darwin]
+    env:
+      GOOS: ${{ matrix.goos }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+
+      - run: go vet ./...
+      - run: go build -o /dev/null ./cmd/jc2aws
