@@ -38,6 +38,7 @@ parse_args() {
 # out preventing half-done work
 execute() {
   tmpdir=$(mktmpdir)
+  trap 'rm -rf "${tmpdir}"' EXIT
   log_debug "downloading files into ${tmpdir}"
   http_download "${tmpdir}/${TARBALL}" "${TARBALL_URL}"
   http_download "${tmpdir}/${CHECKSUM_FILE_NAME}" "${CHECKSUM_FILE_URL}"
@@ -56,6 +57,7 @@ is_supported_platform() {
   darwin/arm64) found=0 ;;
   linux/amd64) found=0 ;;
   linux/arm64) found=0 ;;
+  linux/armv7) found=0 ;;
   esac
   return $found
 }
@@ -220,9 +222,7 @@ untar() {
   esac
 }
 mktmpdir() {
-  test -z "$TMPDIR" && TMPDIR="$(mktemp -d)"
-  mkdir -p "${TMPDIR}"
-  echo "${TMPDIR}"
+  mktemp -d
 }
 http_download_curl() {
   local_file=$1
@@ -297,8 +297,8 @@ hash_sha256() {
     hash=$(shasum -a 256 "$TARGET" 2>/dev/null) || return 1
     echo "$hash" | cut -d ' ' -f 1
   elif is_command openssl; then
-    hash=$(openssl -dst openssl dgst -sha256 "$TARGET") || return 1
-    echo "$hash" | cut -d ' ' -f a
+    hash=$(openssl dgst -sha256 "$TARGET") || return 1
+    echo "$hash" | awk '{ print $NF }'
   else
     log_crit "hash_sha256 unable to find command to compute sha-256 hash"
     return 1
