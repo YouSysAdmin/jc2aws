@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -285,5 +287,25 @@ func TestApplyShellOptions(t *testing.T) {
 				t.Errorf("shell script = %q, want %q", cfg.shellScript, tt.wantScript)
 			}
 		})
+	}
+}
+
+func TestExitCodeFollowsTheScript(t *testing.T) {
+	if _, err := os.Stat("/bin/sh"); err != nil {
+		t.Skip("needs /bin/sh")
+	}
+
+	t.Setenv("SHELL", "/bin/sh")
+	script := filepath.Join(t.TempDir(), "script.sh")
+	if err := os.WriteFile(script, []byte("exit 7\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := exitCode(launchShell(testProvider(), testCred(), script)); got != 7 {
+		t.Errorf("exitCode() = %d, want 7", got)
+	}
+
+	if got := exitCode(errors.New("other")); got != 1 {
+		t.Errorf("exitCode() = %d for a plain error, want 1", got)
 	}
 }

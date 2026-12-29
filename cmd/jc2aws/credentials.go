@@ -241,7 +241,7 @@ func launchShell(p cloud.Provider, cred cloud.Credentials, scriptName string) er
 
 	if err := cmd.Run(); err != nil {
 		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
-			return fmt.Errorf("shell exited with status %d", exitErr.ExitCode())
+			return fmt.Errorf("shell failed: %w", exitErr)
 		}
 
 		return fmt.Errorf("failed to launch shell %s: %w", curShell, err)

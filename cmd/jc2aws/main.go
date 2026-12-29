@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -342,8 +343,19 @@ func main() {
 	}
 
 	if err := rootCmd.Execute(); err != nil {
-		os.Exit(1)
+		os.Exit(exitCode(err))
 	}
+}
+
+// exitCode returns the process exit code for err: the one of the shell or
+// script that jc2aws ran, or 1 for everything else.
+func exitCode(err error) int {
+	// ExitCode is -1 for a process killed by a signal.
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok && exitErr.ExitCode() > 0 {
+		return exitErr.ExitCode()
+	}
+
+	return 1
 }
 
 // runInteractive launches the interactive TUI wizard.
