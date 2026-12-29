@@ -247,24 +247,12 @@ func fetchRelease(ctx context.Context, apiURL string) (Release, error) {
 	ctx, cancel := context.WithTimeout(ctx, apiTimeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
+	resp, err := get(ctx, apiURL, "application/vnd.github+json")
 	if err != nil {
-		return Release{}, err
-	}
-
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", userAgent)
-
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return Release{}, err
+		return Release{}, fmt.Errorf("GitHub API request failed: %w", err)
 	}
 
 	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return Release{}, fmt.Errorf("GitHub API returned status %d", resp.StatusCode)
-	}
 
 	var rel Release
 	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
@@ -272,6 +260,33 @@ func fetchRelease(ctx context.Context, apiURL string) (Release, error) {
 	}
 
 	return rel, nil
+}
+
+// get requests url and returns the response once its status is 200. The caller
+// closes the body.
+func get(ctx context.Context, url, accept string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("User-Agent", userAgent)
+	if accept != "" {
+		req.Header.Set("Accept", accept)
+	}
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("server returned status %d", resp.StatusCode)
+	}
+
+	return resp, nil
 }
 
 func findAssetURL(assets []Asset, name string) string {
@@ -286,23 +301,12 @@ func downloadFile(ctx context.Context, url string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, downloadTimeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", err
-	}
-
-	req.Header.Set("User-Agent", userAgent)
-
-	resp, err := httpClient.Do(req)
+	resp, err := get(ctx, url, "")
 	if err != nil {
 		return "", err
 	}
 
 	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("download returned status %d", resp.StatusCode)
-	}
 
 	tmp, err := os.CreateTemp("", "jc2aws-update-*")
 	if err != nil {
@@ -334,23 +338,12 @@ func verifyChecksum(ctx context.Context, assets []Asset, archivePath, assetName 
 	ctx, cancel := context.WithTimeout(ctx, apiTimeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, checksumURL, nil)
-	if err != nil {
-		return err
-	}
-
-	req.Header.Set("User-Agent", userAgent)
-
-	resp, err := httpClient.Do(req)
+	resp, err := get(ctx, checksumURL, "")
 	if err != nil {
 		return fmt.Errorf("failed to download checksums: %w", err)
 	}
 
 	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("checksum download returned status %d", resp.StatusCode)
-	}
 
 	expected, err := parseChecksumFile(resp.Body, assetName)
 	if err != nil {

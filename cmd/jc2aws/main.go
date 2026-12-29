@@ -464,18 +464,20 @@ func runHeadless(cfg *appConfig) error {
 	}
 
 	// Resolve all values (Viper flags/env take priority, then account defaults)
-	email := resolveString(keyEmail, acc)
-	password := resolveString(keyPassword, acc)
-	idpURL := resolveString(keyIdpURL, acc)
-	mfaToken := resolveString(keyMFA, acc)
-	principalARN := resolveString(keyPrincipalARN, acc)
-	roleARN := resolveString(keyRoleARN, acc)
-	region := resolveString(keyRegion, acc)
-	duration := resolveDuration(acc)
-	cliProfile := resolveString(keyCLIProfile, acc)
+	req := credentialRequest{
+		Provider:     prov,
+		Email:        resolveString(keyEmail, acc),
+		Password:     resolveString(keyPassword, acc),
+		IdpURL:       resolveString(keyIdpURL, acc),
+		MFA:          resolveString(keyMFA, acc),
+		PrincipalARN: resolveString(keyPrincipalARN, acc),
+		RoleARN:      resolveString(keyRoleARN, acc),
+		Region:       resolveString(keyRegion, acc),
+		Duration:     resolveDuration(acc),
+	}
 
 	// Resolve --role-name to ARN if needed
-	if roleARN == "" {
+	if req.RoleARN == "" {
 		roleName := viper.GetString(keyRoleName)
 		if roleName != "" {
 			if acc == nil {
@@ -487,7 +489,7 @@ func runHeadless(cfg *appConfig) error {
 				return fmt.Errorf("failed to resolve --role-name in account %q: %w", accountName, err)
 			}
 
-			roleARN = role.Arn
+			req.RoleARN = role.Arn
 		}
 	}
 
@@ -496,12 +498,12 @@ func runHeadless(cfg *appConfig) error {
 		value string
 		flag  string
 	}{
-		{email, "--email"},
-		{password, "--password"},
-		{idpURL, "--idp-url"},
-		{principalARN, "--principal-arn"},
-		{roleARN, "--role-arn"},
-		{region, "--region"},
+		{req.Email, "--email"},
+		{req.Password, "--password"},
+		{req.IdpURL, "--idp-url"},
+		{req.PrincipalARN, "--principal-arn"},
+		{req.RoleARN, "--role-arn"},
+		{req.Region, "--region"},
 	}
 	for _, r := range required {
 		if r.value == "" {
@@ -516,24 +518,14 @@ func runHeadless(cfg *appConfig) error {
 		return err
 	}
 
-	if err := validators.ProviderAware(validators.KeyRegion, prov)(region); err != nil {
+	if err := validators.ProviderAware(validators.KeyRegion, prov)(req.Region); err != nil {
 		// The built-in region list can lag behind the provider. Warn instead of blocking.
 		fmt.Fprintf(os.Stderr, "Warning: region %q is not in the known %s region list, proceeding anyway\n",
-			region, prov.Info().DisplayName)
+			req.Region, prov.Info().DisplayName)
 	}
 
 	// Fetch credentials
-	cred, err := getCredentials(context.Background(), credentialRequest{
-		Provider:     prov,
-		Email:        email,
-		Password:     password,
-		IdpURL:       idpURL,
-		MFA:          mfaToken,
-		PrincipalARN: principalARN,
-		RoleARN:      roleARN,
-		Region:       region,
-		Duration:     duration,
-	})
+	cred, err := getCredentials(context.Background(), req)
 	if err != nil {
 		return fmt.Errorf("credential error: %w", err)
 	}
@@ -543,5 +535,5 @@ func runHeadless(cfg *appConfig) error {
 		return launchShell(prov, cred, cfg.shellScript)
 	}
 
-	return outputCredentials(prov, cred, format, cliProfile)
+	return outputCredentials(prov, cred, format, resolveString(keyCLIProfile, acc))
 }
