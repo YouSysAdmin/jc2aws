@@ -264,7 +264,12 @@ func TestToCredentials(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := toCredentials(tt.args.credentials, tt.args.region); !reflect.DeepEqual(got, tt.want) {
+			got, err := toCredentials(tt.args.credentials, tt.args.region)
+			if err != nil {
+				t.Fatalf("toCredentials() error = %v", err)
+			}
+
+			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("toCredentials() = %v, want %v", got, tt.want)
 			}
 		})
@@ -406,5 +411,11 @@ func TestRenderConfigINIPreservesNestedBlocks(t *testing.T) {
 
 	if want := existing + "\n[profile new]\nregion = eu-west-1\n"; string(got) != want {
 		t.Errorf("renderConfigINI() = %q, want %q", got, want)
+	}
+}
+
+func TestToCredentialsRejectsEmptyResponse(t *testing.T) {
+	if _, err := toCredentials(nil, "us-east-1"); err == nil {
+		t.Error("toCredentials(nil) succeeded, want an error")
 	}
 }

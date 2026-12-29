@@ -5,6 +5,7 @@ package aws
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -108,11 +109,11 @@ func toSTSInput(in cloud.SAMLInput) (s sts.AssumeRoleWithSAMLInput, r string) {
 }
 
 // toCredentials converts the official AWS SDK credentials into the
-// provider-neutral type. A nil input yields credentials carrying only the
-// region, matching the SDK's own tolerance for an empty response.
-func toCredentials(creds *types.Credentials, region string) cloud.Credentials {
+// provider-neutral type. A nil input is an error: treating it as success would
+// overwrite the user's profile with empty keys.
+func toCredentials(creds *types.Credentials, region string) (cloud.Credentials, error) {
 	if creds == nil {
-		return cloud.Credentials{Provider: cloud.NameAWS, Region: region}
+		return cloud.Credentials{}, errors.New("aws sts returned no credentials")
 	}
 
 	out := cloud.Credentials{
@@ -126,7 +127,7 @@ func toCredentials(creds *types.Credentials, region string) cloud.Credentials {
 		out.Expiration = new(*creds.Expiration)
 	}
 
-	return out
+	return out, nil
 }
 
 // AssumeRoleWithSAML exchanges a SAML assertion for temporary STS credentials.
@@ -149,7 +150,7 @@ func (*Provider) AssumeRoleWithSAML(ctx context.Context, in cloud.SAMLInput) (cl
 		return cloud.Credentials{}, fmt.Errorf("failed to assume role with SAML: %w", err)
 	}
 
-	return toCredentials(res.Credentials, region), nil
+	return toCredentials(res.Credentials, region)
 }
 
 // Env returns the AWS credential environment variables as "KEY=value" strings.
